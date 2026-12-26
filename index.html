@@ -7,12 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Dice">
+<meta name="apple-mobile-web-app-title" content="1 - 7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<title>Dice</title>
+<title>1 - 7</title>
 <style>
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format('woff2');font-weight:400 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:light;--ink:#0c0c0c;--mut:#5c5c5c;--red:#e4002b;--pad:24px;--rule:#cfcfcf}
@@ -93,17 +93,17 @@ let view='games',tt;
 function toast(m){$('toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',3200)}
 
 /* ---------- the cover ---------- */
-const WORD='M52 0V-688H302Q398 -688 456 -651Q513 -615 540 -539Q566 -464 566 -346Q566 -229 539 -152Q512 -75 454 -38Q395 0 300 0ZM248 -160H291Q313 -160 328 -168Q343 -176 351 -192Q359 -208 363 -232Q366 -257 366 -289V-389Q366 -422 363 -448Q359 -474 351 -491Q343 -509 328 -518Q313 -528 291 -528H248ZM653 0V-688H849V0ZM1216 12Q1121 12 1058 -27Q996 -65 965 -145Q935 -224 935 -345Q935 -525 1007 -613Q1079 -701 1219 -701Q1299 -701 1355 -670Q1412 -640 1442 -575Q1472 -510 1472 -405H1284Q1284 -448 1277 -479Q1271 -509 1255 -525Q1240 -540 1212 -540Q1182 -540 1165 -524Q1148 -508 1141 -477Q1135 -447 1135 -402V-286Q1135 -241 1142 -210Q1149 -179 1165 -163Q1182 -148 1212 -148Q1241 -148 1258 -163Q1274 -178 1282 -207Q1289 -237 1289 -279H1472Q1472 -178 1442 -113Q1413 -49 1356 -19Q1299 12 1216 12ZM1557 0V-688H2020V-528H1753V-428H1978V-270H1753V-160H2026V0Z';
+const WORD='M50 0V-141H165V-466H50V-581Q86 -584 128 -600Q170 -616 210 -640Q250 -664 280 -689H341V-141H454V0ZM545 -203V-347H750V-203ZM921 0Q921 -78 934 -151Q947 -224 971 -293Q995 -361 1026 -423Q1058 -485 1094 -540H843V-688H1295V-597Q1266 -550 1237 -500Q1209 -451 1185 -398Q1161 -346 1143 -291Q1125 -236 1115 -178Q1105 -120 1105 -59V0Z';
 const L='fill="none" stroke="#fff" stroke-width="2.6"';
 const stitch=()=>[-1,1].map(s=>[[-26,24],[-13.5,19.2],[0,17.5],[13.5,19.2],[26,24]].map(([y,q])=>[-1,1].map(d=>`<path d="M${s*q} ${y}l${d*6.5} ${Math.sign(y)*4}" ${L}/>`).join('')).join('')).join('');
 const BALL={
   baseball:()=>`<circle r="44" fill="var(--red)"/><g clip-path="url(#bc)"><path d="M-31-38Q-4 0-31 38M31-38Q4 0 31 38" ${L}/>${stitch()}</g>`,
   basketball:()=>`<circle r="44" fill="var(--red)"/><g clip-path="url(#bc)"><path d="M-44 0H44M0-44V44M-33-34Q-6 0-33 34M33-34Q6 0 33 34" ${L}/></g>`,
   football:()=>`<g transform="rotate(-46) scale(1.06)"><path d="M-49 0C-30-31 30-31 49 0C30 31-30 31-49 0Z" fill="var(--red)"/><path d="M-16 0H16M-11-6V6M0-6V6M11-6V6" ${L} stroke-linecap="round"/><path d="M-33-19Q-26 0-33 19M33-19Q26 0 33 19" ${L}/></g>`};
-// The word DICE fills the width; the ball overlaps it, sized to whatever height is left.
+// The name, 1 - 7, fills the width; the ball overlaps it, sized to whatever height is left.
 function draw(){const a=document.querySelector('.art');if(!a)return;const W=a.clientWidth,H=a.clientHeight;if(W<40||H<40)return;
   const r=Math.min(W*.39,H*.345),wh=Math.min(W*.7,Math.max(Math.min(W*.5,H*.46),H-1.66*r)),k=a.dataset.k,s=SPORTS.find(x=>x.k===k);
-  a.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><clipPath id="bc"><circle r="44"/></clipPath><path transform="translate(${-W*52/1974} ${wh*701/713}) scale(${W/1974} ${wh/713})" d="${WORD}"/><a href="${s.url}" tabindex="-1"><g transform="translate(${W-r} ${Math.min(H-r,wh+.66*r)}) scale(${r/44}) rotate(14)">${BALL[k]()}</g></a></svg>`}
+  a.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><clipPath id="bc"><circle r="44"/></clipPath><path transform="translate(${-W*50/1245} ${wh*689/689}) scale(${W/1245} ${wh/689})" d="${WORD}"/><a href="${s.url}" tabindex="-1"><g transform="translate(${W-r} ${Math.min(H-r,wh+.66*r)}) scale(${r/44}) rotate(14)">${BALL[k]()}</g></a></svg>`}
 
 const live=s=>{const g=get(PRE[s.k]+'.game');return g&&typeof g==='object'&&g.phase&&g.phase!=='over'&&Array.isArray(g.score)?g:null};
 const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
@@ -131,7 +131,7 @@ function cover(){
   else{s=READY[2];h='Roll the first dice';sub='Pick a game and play'}
   if(live(s))btn='Resume';
   $('main').className='cover';
-  $('main').innerHTML=`<h1 class="sr">Dice</h1><div class="art" data-k="${s.k}"></div>
+  $('main').innerHTML=`<h1 class="sr">1 - 7</h1><div class="art" data-k="${s.k}"></div>
   <section class="story" aria-label="${s.n}"><div><h2>${esc(h)}</h2><p>${esc(sub)}</p></div><a class="pill" href="${s.url}" aria-label="${btn} ${s.n}">${btn}</a></section>
   <div class="more">${SPORTS.filter(x=>x!==s).map(x=>x.soon?`<div class="soon"><b>${x.n}</b><small>Coming next</small></div>`:`<a href="${x.url}"><b>${x.n}</b>${live(x)?'<small class="live">Resume</small>':'<small>Play</small>'}</a>`).join('')}</div>`;
   draw()}
@@ -160,7 +160,7 @@ function settings(){const on=!get('dice.mute');
   <p class="foot">Records stay on this device, so save a backup now and then. Version ${APPV}.</p></div>`}
 function save(){const o={app:'dice-games',v:1,saved:Date.now()};
   for(const s of READY){const p=PRE[s.k];o[s.k]={app:s.k+'-dice',v:1,history:hist(s.k),time:get(p+'.time')||undefined,...(s.k==='football'?{season:get('fd.season')||undefined,chart:get('fd.chart')||undefined}:{})}}
-  const f=new File([JSON.stringify(o)],`dice-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
+  const f=new File([JSON.stringify(o)],`1-7-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
   // On iPhone the share sheet offers Save to Files; elsewhere it's a plain download.
   const dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('Backup saved')};
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).then(()=>toast('Backup saved'),e=>{if(e.name!=='AbortError')dl()});else dl()}
@@ -171,7 +171,7 @@ async function restore(files){let add=0,ok=0,bad=0;toast('Adding your games…')
   for(const file of files){try{const d=JSON.parse(await file.text());let hit=0;
     for(const s of READY){const p=d.app==='dice-games'?d[s.k]:d.app===s.k+'-dice'?d:null;if(p){add+=await giveTo(s,p);hit=1}}
     if(!hit)throw 0;ok++}catch(e){bad++}}
-  toast(bad&&!ok?'That isn’t a Dice backup':(add?`${add} game${add===1?'':'s'} added`:'Nothing new in that backup')+(bad?`. ${bad} file${bad===1?'':'s'} could not be read`:''));
+  toast(bad&&!ok?'That isn’t a 1 - 7 backup':(add?`${add} game${add===1?'':'s'} added`:'Nothing new in that backup')+(bad?`. ${bad} file${bad===1?'':'s'} could not be read`:''));
   if(ok){view='records';render()}}
 
 function render(){$('nav').innerHTML=[['games','Games'],['records','Records'],['settings','Settings']].map(([k,l])=>`<button data-v="${k}"${view===k?' aria-current="page"':''}>${l}</button>`).join('');({games:cover,records,settings})[view]()}

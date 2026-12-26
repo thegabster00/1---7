@@ -1,4 +1,4 @@
-# Dice
+# 1 - 7
 
 Every dice sport in one app: football, basketball and baseball, with boxing coming next. The home screen is a magazine cover written from your last game.
 

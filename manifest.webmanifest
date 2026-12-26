@@ -1,6 +1,6 @@
 {
-  "name": "Dice",
-  "short_name": "Dice",
+  "name": "1 - 7",
+  "short_name": "1 - 7",
   "description": "Every dice sport in one app: football, basketball and baseball, with your records across all of them.",
   "start_url": "./",
   "scope": "./",
