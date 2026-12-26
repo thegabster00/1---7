@@ -1,8 +1,8 @@
 // Shared by the home screen and every game: one sound switch, one list of player names, and one backup.
-// Each sport still keeps its own records under its own names (fd. football, bd. basketball, bsb. baseball).
+// Each sport still keeps its own records under its own names (fd. football, bd. basketball, bsb. baseball, bx. boxing).
 {
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const PRE={football:'fd',basketball:'bd',baseball:'bsb'};
+const PRE={football:'fd',basketball:'bd',baseball:'bsb',boxing:'bx'};
 // First run: carry over the sound switch and your name from the separate apps, if this browser has them.
 if(get('dice.mute')==null)set('dice.mute',Object.values(PRE).some(p=>get(p+'.mute')));
 if(get('dice.me')==null){const me=get('bd.me')||get('bsb.me');if(me)set('dice.me',me)}
