@@ -1,6 +1,6 @@
 # 1 - 7
 
-Every dice sport in one app: football, basketball and baseball, with boxing coming next. The home screen is a magazine cover written from your last game.
+Every dice sport in one app: football, basketball, baseball and boxing. The home screen is a magazine cover written from your last game.
 
 ## Install on iPhone or iPad
 
@@ -16,14 +16,15 @@ Unfinished games don't move. Football's hours, season and custom squares aren't 
 
 - `index.html`: the home screen (Games, Records, Settings)
 - `shared.js`: the shared sound switch and player names
-- `football/`, `basketball/`, `baseball/`: each game, with its own rules, look and sounds
+- `football/`, `basketball/`, `baseball/`, `boxing/`: each game, with its own rules, look and sounds
 - `football/online.html`: online football, made from `football/index.html` by running `python3 online/build.py` inside `football/`
+- `boxing/sim.js`: plays thousands of fights with the rules in `boxing/index.html` and prints the odds. Run `node boxing/sim.js 500 6` after changing the rules
 - `sw.js`: offline caching. Raise the number in `V` when sounds, icons or fonts change
 - `fonts/`: Archivo, under the SIL Open Font License (`fonts/OFL.txt`)
 
 ## Storage
 
-Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball. Shared settings use `dice.`.
+Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball, `bx.` boxing. Shared settings use `dice.`.
 
 ## Adding a sport
 
@@ -76,3 +77,13 @@ Every sound is a real recording from Freesound, trimmed and re-encoded.
 - William Tell organ: [WALLA Ballpark Cheer William Tell Overture Organ](https://freesound.org/people/AshFox/sounds/191915/) by AshFox (CC BY 3.0), trimmed, noise reduced
 - 7th-inning stretch: [WALLA Ballpark Organ Take Me Out to the Ballgame](https://freesound.org/people/AshFox/sounds/191927/) by AshFox (CC BY 3.0), trimmed, noise reduced
 - Charge: [twocharges.mp3](https://freesound.org/people/edbles/sounds/112283/) by edbles (CC BY 3.0), trimmed
+
+### Boxing sounds
+
+All public domain (CC0), trimmed and re-encoded.
+
+- Bell: [Boxing Bell Signals](https://freesound.org/people/Mateusz_Chenc/sounds/520998/) by Mateusz_Chenc
+- Punches: [boxing glove punches big various](https://freesound.org/people/kyles/sounds/637255/) by kyles
+- Crowd: [G29-44-Fight Crowd Yelling](https://freesound.org/people/craigsmith/sounds/438404/) by craigsmith
+- Knockdown: [Body Hitting Stage](https://freesound.org/people/genel/sounds/395025/) by genel
+- Dice: [Rolling Dice](https://freesound.org/people/qubodup/sounds/189321/) by qubodup

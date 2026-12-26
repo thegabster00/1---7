@@ -67,6 +67,7 @@ input[type=file]:focus-visible+.b{outline:3px solid var(--red);outline-offset:3p
 .empty{font-size:20px;line-height:1.35;max-width:26em}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 40px);width:max-content;background:var(--ink);color:#fff;border-radius:24px;padding:13px 20px;font-weight:600;text-align:center}
 #toast:empty{display:none}
+@media(max-width:480px){td{font-size:15px}td:first-child{font-size:17px}th{font-size:13px}th+th,td+td{padding-left:7px!important}}
 @media(min-width:700px){:root{--pad:48px}.story p{font-size:21px}.more b{font-size:23px}.more small{font-size:16px}nav button{font-size:18px}td{font-size:20px}td:first-child{font-size:23px}.pill{min-height:56px;min-width:132px;border-radius:28px;font-size:19px}}
 /* sideways: the art on the left, the story on the right */
 @media(orientation:landscape) and (min-width:560px){
@@ -84,9 +85,9 @@ input[type=file]:focus-visible+.b{outline:3px solid var(--red);outline-offset:3p
 <script src="shared.js"></script>
 <script>
 {
-const APPV='1 (Dec 26)';
+const APPV='2 (Dec 26)';
 // To add a sport: put its folder next to this file, then add a line here and its files to sw.js.
-const SPORTS=[{k:'football',n:'Football',url:'football/?local=1'},{k:'basketball',n:'Basketball',url:'basketball/'},{k:'baseball',n:'Baseball',url:'baseball/'},{k:'boxing',n:'Boxing',soon:1}];
+const SPORTS=[{k:'football',n:'Football',url:'football/?local=1'},{k:'basketball',n:'Basketball',url:'basketball/'},{k:'baseball',n:'Baseball',url:'baseball/'},{k:'boxing',n:'Boxing',url:'boxing/'}];
 const READY=SPORTS.filter(s=>!s.soon),{get,set,PRE,hist,key}=DICE;
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let view='games',tt;
@@ -97,6 +98,7 @@ const WORD='M50 0V-141H165V-466H50V-581Q86 -584 128 -600Q170 -616 210 -640Q250 -
 const L='fill="none" stroke="#fff" stroke-width="2.6"';
 const stitch=()=>[-1,1].map(s=>[[-26,24],[-13.5,19.2],[0,17.5],[13.5,19.2],[26,24]].map(([y,q])=>[-1,1].map(d=>`<path d="M${s*q} ${y}l${d*6.5} ${Math.sign(y)*4}" ${L}/>`).join('')).join('')).join('');
 const BALL={
+  boxing:()=>`<g transform="rotate(-14)"><path d="M-22 20C-40 8-44-14-36-29C-27-46 12-49 29-36C44-24 42 2 27 20Z" fill="var(--red)"/><path d="M-22 25H27V42Q2 48-22 42Z" fill="var(--red)"/><path d="M-37-8C-22-15-4-13 2-3C6 6-4 12-20 8M-13 34H18" ${L} stroke-linecap="round"/></g>`,
   baseball:()=>`<circle r="44" fill="var(--red)"/><g clip-path="url(#bc)"><path d="M-31-38Q-4 0-31 38M31-38Q4 0 31 38" ${L}/>${stitch()}</g>`,
   basketball:()=>`<circle r="44" fill="var(--red)"/><g clip-path="url(#bc)"><path d="M-44 0H44M0-44V44M-33-34Q-6 0-33 34M33-34Q6 0 33 34" ${L}/></g>`,
   football:()=>`<g transform="rotate(-46) scale(1.06)"><path d="M-49 0C-30-31 30-31 49 0C30 31-30 31-49 0Z" fill="var(--red)"/><path d="M-16 0H16M-11-6V6M0-6V6M11-6V6" ${L} stroke-linecap="round"/><path d="M-33-19Q-26 0-33 19M33-19Q26 0 33 19" ${L}/></g>`};
@@ -109,6 +111,12 @@ const live=s=>{const g=get(PRE[s.k]+'.game');return g&&typeof g==='object'&&g.ph
 const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
 // The headline comes from what happened in the game.
 function headline(k,g){const w=g.score[0]>g.score[1]?0:1,a=+g.score[w],b=+g.score[1-w],d=a-b,cpu=g.cpu&&g.cpu.t===w,ln=Array.isArray(g.line)?g.line.map(x=>(x||[]).length):[0,0];
+  if(k==='boxing'){const r=+g.rd||1;
+    if(g.how==='KO')return r===1?'First-round knockout':cpu?'The computer lands the big one':'Lights out!';
+    if(g.how==='TKO')return'Three times down';
+    if(g.how==='ARMS')return'Nothing left to throw';
+    if(r>(g.n||6))return'It took an extra round';
+    return d<=1?'Down to the last card':d>=(g.n||6)?'A boxing lesson':'It goes to the judges'}
   // the most the winner was ever behind
   let down=0;for(const e of Array.isArray(g.log)?g.log:[])if(Array.isArray(e.sc))down=Math.max(down,e.sc[1-w]-e.sc[w]);
   if(k==='baseball'){const last=(g.line||[])[1]||[];
@@ -121,7 +129,8 @@ function headline(k,g){const w=g.score[0]>g.score[1]?0:1,a=+g.score[w],b=+g.scor
   if(d<=({football:3,basketball:3,baseball:1})[k])return'Down to the wire';
   if(d>=({football:21,basketball:18,baseball:7})[k])return'Total blowout';
   const n=String(g.names[w]);return key(n)==='you'?'You take the win':`${n} takes the win`}
-const line=g=>{const w=+g.score[0]>=+g.score[1]?0:1;return`${g.names[w]} ${+g.score[w]}, ${g.names[1-w]} ${+g.score[1-w]}`};
+// A boxing stoppage has no real score, so say how it ended.
+const line=g=>{const w=+g.score[0]>=+g.score[1]?0:1;if(g.win>=0&&/^(KO|TKO|ARMS)$/.test(g.how))return`${g.names[g.win]} beat ${g.names[1-g.win]}, ${g.how==='KO'?'KO':'TKO'} in round ${+g.rd}`;return`${g.names[w]} ${+g.score[w]}, ${g.names[1-w]} ${+g.score[1-w]}`};
 function cover(){
   const all=READY.flatMap(s=>hist(s.k).map(g=>({s,g}))).sort((x,y)=>(+y.g.at||0)-(+x.g.at||0)),last=all[0];
   const going=READY.map(s=>({s,g:live(s)})).filter(x=>x.g).sort((x,y)=>(+y.g.at||0)-(+x.g.at||0))[0];
@@ -147,7 +156,7 @@ function records(){
   let ms=0;for(const s of READY)ms+=+((get(PRE[s.k]+'.time')||{}).ms)||0;const m=Math.round(ms/6e4),hrs=m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`;
   const c=Object.values(C).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
   $('main').className='';
-  $('main').innerHTML=`<h1 class="ttl">Records</h1><div class="list" tabindex="0" aria-label="Records">${n?`<table><thead><tr><th scope="col">Wins–losses</th>${READY.map(s=>`<th scope="col"><span aria-hidden="true">${{football:'Foot',basketball:'Bask',baseball:'Base'}[s.k]}</span><span class="sr">${s.n}</span></th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${L.map(p=>row(p.n,p.s,p.w,p.l)).join('')}${c[0]+c[1]?row('You vs computer',C,...c):''}</tbody></table>`:'<p class="empty">No finished games yet. Finish a game in any sport and it shows up here. Use the same name in every sport and your wins add up.</p>'}
+  $('main').innerHTML=`<h1 class="ttl">Records</h1><div class="list" tabindex="0" aria-label="Records">${n?`<table><thead><tr><th scope="col">Wins–losses</th>${READY.map(s=>`<th scope="col"><span aria-hidden="true">${{football:'Foot',basketball:'Bask',baseball:'Base',boxing:'Box'}[s.k]}</span><span class="sr">${s.n}</span></th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${L.map(p=>row(p.n,p.s,p.w,p.l)).join('')}${c[0]+c[1]?row('You vs computer',C,...c):''}</tbody></table>`:'<p class="empty">No finished games yet. Finish a game in any sport and it shows up here. Use the same name in every sport and your wins add up.</p>'}
   </div><div class="links">${READY.map(s=>`<a href="${s.url}${s.url.includes('?')?'&':'?'}tab=rec">${s.n}</a>`).join('')}</div><p class="foot">${n} game${n===1?'':'s'} finished, ${hrs} played</p>`}
 
 /* ---------- settings and backup ---------- */

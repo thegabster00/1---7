@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4b81c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="1 - 7">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png">
+<title>Boxing Dice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4b81c;--panel:#fffdf6;--in:#f3ead2;--ink:#17120c;--mut:#5f5646;--line:rgba(30,20,5,.17);--red:#c8191f;--p0:#f6e6cb;--p1:#f29a2e;--p2:#e0262b;--p3:#3b3734;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans",system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.1;margin:0}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
+button,.btn{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;border-radius:12px;min-height:46px;padding:8px 16px;background:var(--in);font-weight:600;font-size:15px;line-height:1.25}
+.btn{display:inline-flex;align-items:center}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+.pri{background:var(--ink);color:#fff}
+.wrap{max-width:720px;margin:0 auto;padding:calc(14px + var(--top)) max(12px,env(safe-area-inset-right,0px)) calc(100px + var(--bot)) max(12px,env(safe-area-inset-left,0px))}
+h1{font-size:44px;margin:2px 2px 12px}
+#app>h3{font-size:24px;margin:22px 2px 8px}
+.card{background:var(--panel);border-radius:18px;padding:16px;margin:0 0 12px}
+.card h3{font-size:22px;margin-bottom:8px}
+.mut{color:var(--mut);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--bot));z-index:5;display:flex;width:min(440px,calc(100% - 24px));background:var(--ink);border-radius:20px;padding:6px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;color:#d9cfbd;padding:5px 2px;font-size:13px;font-weight:500;min-height:50px;border-radius:14px}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);font-weight:700}
+/* setup */
+label,.lbl{display:block;margin:16px 0 6px;font-weight:600}
+input:not([type=file]),select{width:100%;min-height:48px;padding:8px 12px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--in)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;background:var(--in);border-radius:15px;padding:5px}
+.seg button{background:none;padding:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg small{display:block;font-weight:400;font-size:13px}
+.crn{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dots{display:flex;flex-wrap:wrap;gap:2px;margin-top:6px}
+.dots button{width:44px;min-height:44px;padding:6px;background:none;border-radius:50%}
+.dots i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:var(--c);border:2px solid rgba(0,0,0,.35)}
+.dots button[aria-pressed=true] i{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--ink)}
+.cus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cus label{margin:0;font-size:14px;font-weight:500}.cus select{padding:8px 6px;margin-top:4px}
+.go{width:100%;min-height:56px;margin-top:18px;font-size:19px}
+.poster{display:block;width:100%;height:auto;margin-bottom:-6px}
+/* the fight */
+.play{--h:calc(100dvh - 84px - var(--top) - var(--bot));height:var(--h);display:flex;flex-direction:column;gap:7px}
+.on .wrap{padding-top:calc(6px + var(--top));padding-bottom:0}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.bar .nm{font-family:Anton,Impact,sans-serif;font-size:clamp(20px,6vw,30px);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .nm:last-child{text-align:right}
+.mid{text-align:center;line-height:1.15;font-size:14px;font-weight:600}.mid b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.ring{position:relative;flex:1 1 0;min-height:170px;border-radius:16px;overflow:hidden;background:#2a1420}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;left:8px;right:8px;top:8px;text-align:center;color:#fff;font-weight:600;font-size:15px;line-height:1.25;text-shadow:0 1px 3px #000;pointer-events:none}
+.hitz{cursor:pointer}
+.fg{transition:none}
+.pop{font:400 34px Anton,Impact,sans-serif;fill:#fff;stroke:#17120c;stroke-width:6;paint-order:stroke;text-anchor:middle;stroke-linejoin:round}
+.pn{flex:none;background:var(--panel);border-radius:16px;padding:11px 12px 12px;max-height:62%;overflow:auto}
+.pn h2{font-size:22px;letter-spacing:.005em}
+.pn .sub{font-size:14px;color:var(--mut);margin:2px 0 8px;line-height:1.35}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.opts button{text-align:left;padding:9px 12px}.opts b{display:block;font-size:17px;font-weight:700}.opts small{display:block;font-weight:400;font-size:13px;line-height:1.3}
+.opts .pri small{color:#e9dfcd}
+.tg{margin-bottom:7px}
+.six{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.six button{font-size:20px;font-weight:700;padding:0;min-height:54px}.six .y{background:var(--ink);color:#fff}
+.grid{display:grid;gap:3px;grid-template-columns:22px repeat(var(--n),minmax(0,1fr))}
+.grid span{display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--mut)}
+.grid .w{color:var(--ink);font-weight:800;font-size:16px}
+.cl{padding:0;min-height:36px;border-radius:7px;font-size:16px;font-weight:700;background:#f0e4c5}
+.cl.n0{background:#f7f2e4;color:#6d6450;font-weight:500}.cl.n1{background:#f9d978}.cl.n2{background:#f7b544}.cl.n3{background:#ee8431}.cl.n4{background:#cb2a20;color:#fff}.cl.kd{background:#17120c;color:#fff;font-size:14px}.cl.ct{background:#fff;color:#8f1116;box-shadow:inset 0 0 0 2px #8f1116}
+.cl.cu{outline:2px dashed #17120c;outline-offset:-4px}
+.ro .cl{cursor:default}
+.lit{animation:lit 1s}@keyframes lit{0%,60%{transform:scale(1.25);box-shadow:0 0 0 3px #17120c}}
+.pf{display:flex;gap:7px;margin-top:8px}.pf button{flex:1;padding:6px 10px;font-size:14px;min-height:44px}.pf .ic{flex:none;width:48px;padding:0;display:grid;place-items:center}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tray{position:fixed;inset:0;z-index:12;display:grid;place-items:center;pointer-events:none}.tray div{display:flex;gap:12px;background:rgba(23,18,12,.93);padding:16px 20px;border-radius:18px}
+.dc{width:56px;height:56px}
+.spin .dc{animation:spin .28s linear infinite}@keyframes spin{50%{transform:rotate(12deg) scale(1.08)}}
+.toast{position:fixed;left:50%;bottom:calc(92px + var(--bot));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:20;text-align:center;width:max-content;max-width:90vw}
+.ov{position:fixed;inset:0;background:rgba(30,18,5,.6);display:grid;place-items:center;padding:16px;z-index:9}
+.mod{background:var(--panel);border-radius:18px;padding:18px;width:min(560px,100%);max-height:86dvh;overflow:auto}.mod h3{font-size:26px;margin-bottom:6px}
+/* stats, records, rules */
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 5px;border-bottom:1px solid var(--line);text-align:right}th{font-weight:700}
+th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:0}
+.cmp td{white-space:nowrap}.cmp td:first-child{text-align:left;width:24%;font-weight:700}.cmp td:nth-child(2){text-align:center;color:var(--mut)}.cmp td:last-child{width:24%;font-weight:700}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.maps svg{width:100%;height:210px}
+.log{list-style:none;padding:0;margin:0}.log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;font-size:15px;line-height:1.35}.log li:last-child{border:0}.log span:first-child{flex:none;width:34px;color:var(--mut)}.log .k{font-weight:700}
+.gl{display:grid;gap:7px}.gl button{display:flex;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;text-align:left;font-weight:400}.gl span{color:var(--mut)}
+details{background:var(--panel);border-radius:14px;margin:0 0 8px;padding:0 15px}summary{cursor:pointer;font-weight:700;font-size:17px;min-height:50px;display:flex;align-items:center}.cd{background:none;padding:0;margin:14px 0 0}.cd summary{font-size:16px;font-weight:600}details ul{margin:0 0 12px;padding-left:18px}details li{margin:6px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:600px){.pn{padding:16px}.cl{min-height:42px;font-size:19px}.cap{font-size:18px}.pn .sub,.opts small{font-size:15px}.pop{font-size:30px}}
+@media(max-width:480px) and (max-height:700px){.cl{min-height:29px;font-size:15px}.pn{padding:8px 10px 9px;max-height:66%}.pn h2{font-size:19px}.pn .sub{margin-bottom:5px;font-size:13px}.opts button{padding:6px 10px}.play{gap:5px}.ring{min-height:130px}.six button{min-height:44px}.cap{font-size:13px;top:5px}}
+@media(orientation:landscape) and (min-width:640px){.on .wrap{max-width:1240px}.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 12px}.bar{grid-column:1/3}.ring{height:100%}.pn{max-height:100%;align-self:stretch}}
+@media(orientation:landscape) and (max-height:500px){.on nav{left:auto;right:calc(4px + env(safe-area-inset-right,0px));top:6px;bottom:6px;transform:none;width:58px;flex-direction:column}.on nav button{min-height:0;font-size:12px;padding:2px}.on nav svg{width:18px;height:18px}.on .wrap{max-width:none;padding-right:calc(68px + env(safe-area-inset-right,0px))}.play{--h:calc(100dvh - 12px);gap:4px 8px}.bar .nm{font-size:19px}.mid{font-size:13px}.mid b{display:inline;font-size:15px;margin-right:8px}.pn{padding:8px 10px}.pn h2{font-size:18px}.cl{min-height:27px;font-size:14px}.pn .sub{margin-bottom:4px;font-size:13px}.opts button{padding:5px 10px}.ring{min-height:0}.pf{margin-top:5px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><main id="app"></main></div>
+<nav id="nav" aria-label="Sections"></nav>
+<div id="ovl"></div>
+<script src="../shared.js"></script>
+<script>
+{
+/* ---------- the board ---------- */
+// The white die picks the row. A jab uses one black die (columns 1-6), a power punch adds two (columns 2-12).
+// A number is damage. b before it: only lands on the body, a head shot misses. K: knockdown to the head, 4 to the body.
+// C: walked into a counter, the puncher takes 1 to the head. '-' is a miss.
+const GRID=['1 - 2 1 b1 1 3 - C 3 4 K','- 1 b2 1 2 C - 3 - C 3 4','1 2 - 1 - b2 3 - 3 - K 3','b1 2 - 1 1 1 C 3 - 4 - K','2 b1 1 - 2 1 - 3 C 2 4 K','- 1 C 1 b2 2 2 - 4 - K 4'].map(r=>r.split(' '));
+const CUSTOM=[[0,1],[2,6],[4,3]],cuI=(r,c)=>CUSTOM.findIndex(([a,b])=>a===r&&b===c); // [row, column], from 0
+const EFF=['1','2','3','4','K','C','-'];
+const MAX={h:8,b:8,l:5,r:5,g:5},PARTS=['h','b','l','r','g'];
+const CLINCH=2; // clinches each, per fight
+const TURNS=4; // punches each, per round
+const lvl=(f,p)=>f.hp[p]<=0?3:f.hp[p]<=MAX[p]/3?2:f.hp[p]<=MAX[p]*2/3?1:0; // 0 fresh, 1 hurt, 2 red, 3 out
+const raw=(cu,r,c)=>{const i=cuI(r,c);return i<0?GRID[r][c]:cu[i]};
+const FTR=()=>({hp:{...MAX},kd:0,rk:0,pw:false,cl:CLINCH,pts:0});
+const canJab=f=>f.hp.l>0,canPow=f=>f.hp.r>0&&!(lvl(f,'b')>1&&f.pw); // winded: no two power punches in a row
+const slipNeed=f=>lvl(f,'g')>1?5:4;
+const upNeed=f=>Math.min(6,2+f.kd+(lvl(f,'g')>1?1:0)); // f.kd already counts this knockdown
+// What a square does before the defense: {d damage, c counter, k knockdown}
+function punch(v,f,tgt,pow){if(v==='-'||v==='')return{d:0};if(v==='C')return{d:0,c:1};
+  let d=v==='K'?4:+v.replace('b','');if(v[0]==='b'&&tgt==='h')return{d:0};
+  if(lvl(f,pow?'r':'l')>1)d--;return{d,k:v==='K'&&tgt==='h'&&d===4?1:0}}
+const defs=(f,pow)=>['take',f.hp.l>0&&'bl',f.hp.r>0&&'br',pow&&f.hp.g>0&&'slip'] // a jab is too quick to slip
+  .filter(Boolean);
+// Lands a punch. F: both fighters (changed in place), a: who threw it, x: from punch(), df: the defense, sl: slip roll.
+// Returns what happened, for the words and the animation.
+function land(F,a,x,tgt,pow,df,sl){const A=F[a],D=F[1-a],e={hit:[],down:-1};
+  const hurt=(f,p,n)=>{if(n>0){const g=Math.min(n,f.hp[p]);f.hp[p]-=g;e.hit.push([F.indexOf(f),p,g])}};
+  if(x.c){hurt(A,'h',1);D.pts+=1;if(A.hp.h<=0)e.down=a;e.counter=1;return e}
+  if(!x.d)return e;let d=x.d,k=x.k;
+  if(df==='slip'){const n=slipNeed(D);hurt(D,'g',1);if(sl>=n){e.slipped=1;if(sl===6){hurt(A,'h',2);D.pts+=2;e.counter=1;if(A.hp.h<=0)e.down=a}return e}}
+  if(df==='bl'||df==='br'){const p=df[1],thru=pow?1:0,g=Math.min(d-thru,D.hp[p]);k=0;hurt(D,p,g);d-=g;e.blocked=p;if(d<=0)return e}
+  hurt(D,tgt,d);A.pts+=d;if(D.hp[tgt]<=0||k)e.down=1-a;return e}
+const armsGone=f=>f.hp.l<=0&&f.hp.r<=0;
+// After getting up, the head and body have at least 3 left.
+function getUp(f){for(const p of ['h','b'])if(f.hp[p]<3)f.hp[p]=3}
+// The judges: fewer knockdowns wins the round, then more clean damage. 10-9, and a point less for each extra knockdown.
+function judge(F){const d=F[1].rk-F[0].rk||Math.sign(F[0].pts-F[1].pts);if(!d)return[10,10];const w=d>0?0:1,l=Math.max(7,9-Math.abs(F[1].rk-F[0].rk));return w?[l,10]:[10,l]}
+
+/* ---------- how the computer thinks: score each choice by its average result ---------- */
+const DIST=pow=>{const m={};for(let r=0;r<6;r++)for(let c=pow?1:0;c<(pow?12:6);c++){const p=pow?(6-Math.abs(c-6))/216:1/36;m[r+','+c]=p}return m},D1=DIST(false),D2=DIST(true);
+function dist(cu,pow){const m={};for(const[k,p]of Object.entries(pow?D2:D1)){const[r,c]=k.split(',');const v=raw(cu,+r,+c)||'2';m[v]=(m[v]||0)+p}return m}
+const WT={h:1.15,b:1.15,l:.8,r:.95,g:.6};
+function worth(f){let v=0;for(const p of PARTS){const h=f.hp[p],m=MAX[p]/3;v+=WT[p]*(h+Math.min(h,m)*.55)}if(armsGone(f))v-=60;return v}
+const cp=F=>F.map(f=>({...f,hp:{...f.hp}}));
+function value(F,me){let v=worth(F[me])-worth(F[1-me])+Math.tanh((F[me].pts-F[1-me].pts)/3)*4;return v}
+function after(F,a,x,tgt,pow,df,sl,me){const G=cp(F),e=land(G,a,x,tgt,pow,df,sl);let v=0;
+  if(e.down>=0){const f=G[e.down];f.kd++;f.rk++;const n=upNeed(f),out=f.rk>2?1:((n-1)/6)**3;v=(e.down===me?-1:1)*(6+55*out);getUp(f)}
+  return v+value(G,me)}
+function expect(F,cu,a,tgt,pow,df,me){let v=0;for(const[s,p]of Object.entries(dist(cu,pow))){const x=punch(s,F[a],tgt,pow);
+  if(df==='slip'&&x.d){const n=slipNeed(F[1-a]);v+=p*((n-1)/6*after(F,a,x,tgt,pow,df,1,me)+(6-n)/6*after(F,a,x,tgt,pow,df,5,me)+after(F,a,x,tgt,pow,df,6,me)/6)}
+  else v+=p*after(F,a,x,tgt,pow,df,0,me)}return v}
+// noise: 0 plays its best move, more is sloppier.
+const pickBest=(L,noise)=>L.map(([k,v])=>[k,v+(Math.random()-.5)*noise]).sort((a,b)=>b[1]-a[1])[0][0];
+function aiDef(F,cu,a,tgt,pow,noise){return pickBest(defs(F[1-a],pow).map(d=>[d,expect(F,cu,a,tgt,pow,d,1-a)]),noise)}
+const needy=f=>PARTS.filter(p=>f.hp[p]<MAX[p]).map(p=>[p,g(f,p)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+function g(f,p){const a={...f,hp:{...f.hp}};a.hp[p]=Math.min(MAX[p],a.hp[p]+2);return worth(a)-worth(f)}
+// Returns 'h0' (jab, head), 'b1' (power, body) and so on, or 'cl' for a clinch.
+function aiAim(F,cu,a,noise){const f=F[a],L=[];for(const pow of [0,1]){if(pow?!canPow(f):!canJab(f))continue;for(const t of ['h','b'])L.push([t+pow,Math.min(...defs(F[1-a],pow).map(d=>expect(F,cu,a,t,pow,d,a)))])}
+  if(f.cl>0||!L.length){const n=needy(f)[0];if(n){const G=cp(F);G[a].hp[n]++;L.push(['cl',value(G,a)-(L.length?.4:0)])}else if(!L.length)L.push(['cl',0])}
+  return pickBest(L,noise)}
+/* ---------- end of the rules ---------- */
+const APPV='1 (Dec 26)',PN={h:'head',b:'body',l:'left arm',r:'right arm',g:'legs'},LV=['Rookie','Pro','Champion'],NOISE=[9,3,0];
+const COL=[['Blue','#1c4fd0'],['Green','#0f7a50'],['Purple','#7a35c9'],['Pink','#e0559b'],['White','#f7f7f4'],['Black','#26262b']];
+const HOW={DEC:'on the judges’ cards',KO:'by knockout',TKO:'by TKO, three knockdowns in a round',ARMS:'by TKO, both arms gone'};
+
+/* ---------- state and saving ---------- */
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id),app=$('app'),ovl=$('ovl');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o)),key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
+let S=null,tab='game',undo=[],fx=null,timer=0,rolling=false,H=ls.get('bx.history');if(!Array.isArray(H))H=[];
+let D=Object.assign({mode:'two',names:['',''],col:[0,1],n:6,lv:1,app:null,cu:['','','']},ls.get('bx.setup')||{});
+const ST=()=>({jt:0,jl:0,pt:0,pl:0,hd:0,bd:0,blk:0,sa:0,sm:0,ctr:0,kd:0,cl:0,th:0,tb:0,tl:0,tr:0,tg:0}); // t+part: damage taken there
+const nm=t=>S.names[t],who=()=>(S.turn+S.rd+1)%2,cpuIs=t=>!!S.cpu&&S.cpu.t===t;
+const say=(t,k)=>S.log.push({t,k:k||'',r:S.rd});
+function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
+// Every move goes through here. The computer's moves aren't undo steps, so Undo returns to the last choice a person made.
+function act(fn,cpu){if(!cpu){undo.push(JSON.stringify(S));if(undo.length>200)undo.shift()}fx=null;fn();S.score=S.phase==='over'&&S.how!=='DEC'?[+(S.win===0),+(S.win===1)]:S.cards.reduce((a,c)=>[a[0]+c[0],a[1]+c[1]],[0,0]);
+  syncHist();ls.set('bx.game',S);const f=fx;render();if(f)animate(f)}
+function syncHist(){const i=H.findIndex(g=>g.id===S.gid);if(S.phase==='over'){const r=copy({id:S.gid,at:S.at,names:S.names,score:S.score,win:S.win,how:S.how,rd:S.rd,n:S.n,cards:S.cards,col:S.col,st:S.st,log:S.log,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined});if(i<0)H.push(r);else H[i]=r;ls.set('bx.history',H)}
+  else if(i>=0){H.splice(i,1);ls.set('bx.history',H)}}
+function start(o){undo=[];S={sv:1,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names:o.names,col:o.col,n:o.n,cu:o.cu.slice(),app:o.app,cpu:o.cpu,rd:1,turn:0,F:[FTR(),FTR()],cards:[],score:[0,0],st:[ST(),ST()],log:[],phase:'aim',tgt:'h',pow:0,df:'',v:'',cnt:0,down:-1,cnr:0,win:-1,how:''};
+  say('Round 1','k');ls.set('bx.game',S);tab='game';snd('bell');render()}
+
+/* ---------- the fight, step by step ---------- */
+function stop(w,how){S.phase='over';S.win=w;S.how=how;say(`${nm(w)} wins ${HOW[how]}`,'k');snd('end');snd('crowd',1,.6)}
+function endTurn(){for(const i of [0,1])if(armsGone(S.F[i]))return stop(1-i,'ARMS');
+  S.tgt='h';S.df='';S.v='';S.turn++;if(S.turn<TURNS*2){S.phase='aim';return}
+  const j=judge(S.F);S.cards.push(j);const c=S.cards.reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+  say(`Round ${S.rd}: ${j[0]===j[1]?'even, 10–10':`${nm(j[0]>j[1]?0:1)} takes it 10–${Math.min(...j)}`}`,'k');
+  if(S.rd>=S.n&&c[0]!==c[1])return stop(c[0]>c[1]?0:1,'DEC');
+  snd('end');S.cnr=0;S.phase='corner';if(!needy(S.F[0]).length)heal(null)}
+function heal(p){const f=S.F[S.cnr];if(p){const n=Math.min(2,MAX[p]-f.hp[p]);f.hp[p]+=n;say(`${nm(S.cnr)}’s corner works on the ${PN[p]}: +${n}`)}
+  if(!S.cnr){S.cnr=1;if(needy(S.F[1]).length)return}
+  S.rd++;S.turn=0;S.phase='aim';S.F.forEach(f=>{f.rk=0;f.pts=0;f.pw=false});say(`Round ${S.rd}${S.rd>S.n?', extra: the cards are tied':''}`,'k');snd('bell')}
+function clinch(p){const a=who(),f=S.F[a];f.cl=Math.max(0,f.cl-1);f.pw=false;f.hp[p]=Math.min(MAX[p],f.hp[p]+1);S.st[a].cl++;say(`${nm(a)} ties it up and gets 1 back on the ${PN[p]}`);endTurn()}
+function rolled(v){S.v=v;const x=punch(v,S.F[who()],S.tgt,S.pow);if(S.df==='slip'&&x.d){S.phase='slip';return}finishPunch(0)}
+function finishPunch(sl){const a=who(),d=1-a,A=S.F[a],x=punch(S.v,A,S.tgt,S.pow),e=land(S.F,a,x,S.tgt,S.pow,S.df,sl),s=S.st[a],q=S.st[d],P=`${nm(a)}’s ${S.pow?'power punch':'jab'}`,to=PN[S.tgt];
+  let clean=0;for(const[i,p,n]of e.hit){S.st[i]['t'+p]+=n;if(i===d&&p===S.tgt)clean+=n}
+  s[S.pow?'pt':'jt']++;if(clean){s[S.pow?'pl':'jl']++;s[S.tgt==='h'?'hd':'bd']+=clean}
+  if(e.blocked)q.blk++;if(S.df==='slip'&&x.d){q.sa++;if(e.slipped)q.sm++}if(e.counter)q.ctr++;A.pw=!!S.pow;
+  const got=e.hit.filter(h=>h[0]===d),arm=e.blocked&&got.find(h=>h[1]===e.blocked);
+  say(e.counter&&!e.slipped?`${P} walks into a counter: ${nm(a)} takes 1 to the head`:e.slipped?`${nm(d)} slips it${e.counter?` and counters for ${e.hit.find(h=>h[0]===a)[2]}`:''}`:!x.d?`${P} to the ${to} misses`:e.blocked?`${nm(d)} blocks: ${arm?`${arm[2]} to the ${PN[e.blocked]}`:'nothing on the arm'}${clean?`, ${clean} gets through to the ${to}`:''}`:`${P} to the ${to} lands for ${clean}`,e.down>=0?'k':'');
+  fx={a,tgt:S.tgt,pow:S.pow,hit:e.hit,down:e.down,slipped:e.slipped,counter:e.counter,blocked:e.blocked,miss:!x.d};
+  if(e.down>=0){const f=S.F[e.down];f.kd++;f.rk++;S.st[1-e.down].kd++;S.down=e.down;say(`${nm(e.down)} is down!`,'k');if(f.rk>2)return stop(1-e.down,'TKO');S.cnt=0;S.phase='count';return}
+  endTurn()}
+function count(n){const f=S.F[S.down];S.cnt++;if(n>=upNeed(f)){say(`${nm(S.down)} is up at ${S.cnt*3}`,'k');getUp(f);S.down=-1;endTurn();return}
+  if(S.cnt>2)stop(1-S.down,'KO')}
+
+/* ---------- dice ---------- */
+const d6=()=>1+Math.floor(Math.random()*6),PIP=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const die=(n,w)=>`<svg class="dc" viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="8" fill="${w?'#fff':'#000'}" stroke="${w?'#fff':'#8b8378'}"/>${PIP[n].map(i=>`<circle cx="${10+i%3*10}" cy="${10+Math.floor(i/3)*10}" r="3.6" fill="${w?'#17120c':'#fff'}"/>`).join('')}</svg>`;
+function roll(cols,then){if(rolling)return;rolling=true;snd('dice');const t=document.createElement('div');t.className='tray spin';document.body.append(t);let k=0;const draw=()=>t.innerHTML=`<div>${cols.map(w=>die(d6(),w)).join('')}</div>`;draw();const g=S.gid,iv=setInterval(()=>{draw();if(++k<7)return;clearInterval(iv);const r=cols.map(d6);t.className='tray';t.innerHTML=`<div>${cols.map((w,i)=>die(r[i],w)).join('')}</div>`;
+    setTimeout(()=>{t.remove();rolling=false;if(S&&S.gid===g)then(r)},650)},75)}
+function rollPunch(cpu){roll(S.pow?[1,0,0]:[1,0],r=>square(r[0]-1,(S.pow?r[1]+r[2]:r[1])-1,cpu))}
+const mustName=(r,c)=>{const i=cuI(r,c);return i>=0&&!S.cu[i]?i:-1};
+function square(r,c,cpu){const i=mustName(r,c);if(i>=0){if(cpuIs(who())){act(()=>{S.cu[i]=EFF[Math.floor(Math.random()*5)];say(`The computer makes white ${r+1}, black ${c+1}: ${EN[S.cu[i]]}`);rolled(S.cu[i])},1);return}
+    dlg(`<h3>A blank square</h3><p class="mut">White ${r+1}, black ${c+1}. ${esc(nm(who()))} rolled it first and picks what it does for the rest of the fight.</p><div class="opts" style="margin-top:12px">${EFF.map(v=>`<button data-a="fill" data-v="${i},${v}"><b>${EN[v]}</b></button>`).join('')}</div>`);return}
+  act(()=>rolled(raw(S.cu,r,c)),cpu)}
+const EN={1:'1 damage',2:'2 damage',3:'3 damage',4:'4 damage',K:'Knockdown',C:'Counter','-':'Miss'};
+
+/* ---------- the computer ---------- */
+function think(){clearTimeout(timer);if(!S||!S.cpu||S.phase==='over'||tab!=='game')return;const t=S.cpu.t,a=who(),z=NOISE[S.cpu.lv],P=S.phase;
+  const go=(fn,ms)=>{const g=S.gid,n=S.log.length;timer=setTimeout(()=>{if(S&&S.gid===g&&S.phase===P&&S.log.length===n&&tab==='game'&&!rolling&&!ovl.innerHTML)fn();else if(ovl.innerHTML)think()},ms)};
+  if(P==='aim'&&a===t)go(()=>{const m=aiAim(S.F,S.cu,a,z);if(m==='cl')act(()=>clinch(needy(S.F[a])[0]),1);else act(()=>{S.tgt=m[0];S.pow=+m[1];S.phase='def'},1)},1500);
+  else if(P==='def'&&a!==t)go(()=>act(()=>{S.df=aiDef(S.F,S.cu,a,S.tgt,S.pow,z);S.phase='roll'},1),700);
+  else if(P==='corner'&&S.cnr===t)go(()=>act(()=>heal(needy(S.F[t])[0]),1),900);
+  else if(S.app&&P==='roll'&&a===t)go(()=>rollPunch(1),900);
+  else if(S.app&&P==='slip'&&a!==t)go(()=>roll([0],r=>act(()=>finishPunch(r[0]),1)),800);
+  else if(S.app&&P==='count'&&S.down===t)go(()=>roll([0],r=>act(()=>count(r[0]),1)),1100)}
+
+/* ---------- drawing the fighters: the body map ---------- */
+const INK='#17120c',CLR=['var(--p0)','var(--p1)','var(--p2)','var(--p3)'];
+// Front view, feet at y 214. The fighter's left is on our right. pose: '' guard, 'up' arms raised. num(p): the label on a part.
+function man(f,c,pose,num){const L=p=>lvl(f,p),C=p=>CLR[L(p)],white=c==='#f7f7f4',tx=white?INK:'#fff';
+  const arm=(p,s)=>{const out=L(p)>2,pts=pose==='up'&&!out?[[33,68],[54,42],[42,2]]:out?[[33,68],[47,98],[49,130]]:[[33,68],[53,98],[30,66]],d=`M${pts.map(([x,y])=>`${x*s} ${y}`).join('L')}`,[gx,gy]=pts[2];
+    return `<g class="p-${p}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${C(p)}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M${gx*s-15} ${gy+2}q0-19 15-19t15 19q0 10-5 13h-20q-5-3-5-13z" fill="${c}" stroke="${INK}" stroke-width="2.5"/><path d="M${gx*s-10} ${gy+15}h20v6h-20z" fill="#fff" stroke="${INK}" stroke-width="2"/>${T(gx*s,gy+7,num(p),tx,17)}${out?X(gx*s,gy,13):''}</g>`};
+  const T=(x,y,t,fill,z)=>t===''?'':`<text x="${x}" y="${y}" font-family="Anton,Impact,sans-serif" font-size="${z}" text-anchor="middle" fill="${fill}">${t}</text>`,X=(x,y,r)=>`<path d="M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}" stroke="${CLR[2]}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`;
+  const hl=L('h'),eye=(x,s)=>hl>2?`<path d="M${x-4} 24l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`:hl>1&&s>0?`<ellipse cx="${x}" cy="28" rx="6.500" ry="5" fill="#7a1230"/><path d="M${x-5} 28h10" stroke="${INK}" stroke-width="2"/>`:`<circle cx="${x}" cy="28" r="2.6" fill="${INK}"/><path d="M${x-5*s} 23l${10*s} -3.500" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  const leg=s=>`<path d="M${4*s} 146L${27*s} 146L${25*s} 192L${9*s} 192Z" fill="${C('g')}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${8*s} 184H${25*s}L${27*s} 206Q${36*s} 208 ${36*s} 214H${8*s}Z" fill="${c}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M${12*s} 191H${22*s}M${12*s} 197H${22*s}" stroke="#fff" stroke-width="2"/>`;
+  return `<g class="p-g">${leg(-1)}${leg(1)}</g>
+  <g class="p-b"><path d="M-12 50H12L38 60Q42 78 30 98L27 126H-27L-30 98Q-42 78-38 60Z" fill="${C('b')}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-24 76Q-12 86 0 78Q12 86 24 76M0 78V88" fill="none" stroke="${INK}" stroke-opacity=".45" stroke-width="2"/>${T(0,115,num('b'),L('b')>1?'#fff':INK,24)}${L('b')>2?X(0,102,18):''}</g>
+  <g class="p-g"><path d="M-28 122H28L33 162H4L0 150L-4 162H-33Z" fill="${c}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M-28 122H28V130H-28.500Z" fill="#fff" stroke="${INK}" stroke-width="2"/>${T(0,147,num('g'),tx,17)}</g>
+  <g class="p-h"><path d="M-9 40H9V56Q0 62-9 56Z" fill="${C('h')}" stroke="${INK}" stroke-width="2.5"/><path d="M-19 20Q-20 0 0 0T19 20Q20 48 0 50T-19 20Z" fill="${C('h')}" stroke="${INK}" stroke-width="2.5"/><path d="M-20 17Q-22-6 0-6T20 17Q12 9 0 10T-20 17Z" fill="${INK}"/>${eye(-8,-1)}${eye(8,1)}<path d="M-3 35q3 2 6 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M-7 42${hl>1?'q7-5 14 0':'h14'}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/></g>
+  ${arm('r',-1)}${arm('l',1)}${num('h')===''?'':`<g transform="translate(0 ${pose==='up'?-20:-19})"><rect x="-13" y="-13" width="26" height="22" rx="7" fill="${hl>1?CLR[2]:'#fff'}" stroke="${INK}" stroke-width="2"/>${T(0,5,num('h'),hl>1?'#fff':INK,17)}</g>`}`}
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;let crowdS='';for(let i=0;i<620;i++){const x=rnd()*990-300,y=-230+rnd()*375;crowdS+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${5+i%3}" fill="${['#4a2536','#3d1c2c','#5a2f3f','#43202f'][i%4]}"/>`}
+function ring(){const a=who(),aim=S.phase==='aim'&&!cpuIs(a);
+  const F=i=>{const f=S.F[i],x=i?280:110,down=S.down===i,win=S.phase==='over'&&S.win===i,num=p=>f.hp[p];
+    return `<g class="fg" id="f${i}"><ellipse cx="${x}" cy="300" rx="52" ry="8" fill="#17120c" opacity=".25"/><g transform="${down?`translate(${i?262:128} 282) rotate(${i?82:-82}) scale(.72) translate(0 -105)`:`translate(${x} 86)`}">${man(f,COL[S.col[i]][1],win?'up':'',num)}</g></g>`};
+  const o=1-a,ox=o?280:110,mark=['aim','def','roll','slip'].includes(S.phase)&&S.down<0?`<g fill="none" stroke="#fff" stroke-width="7"><g stroke="#17120c" stroke-width="8">${ret(ox,S.tgt)}</g><g stroke="#ffd23c" stroke-width="4">${ret(ox,S.tgt)}</g></g>`:'';
+  const hz=aim?`<rect class="hitz" data-a="tgt" data-v="h" x="${ox-40}" y="45" width="80" height="92" fill="transparent"/><rect class="hitz" data-a="tgt" data-v="b" x="${ox-60}" y="137" width="120" height="90" fill="transparent"/>`:'';
+  const turn=['aim','roll'].includes(S.phase)?`<path d="M${(a?280:110)-12} 312h24l-12 -9z" fill="#17120c"/>`:'';
+  return `<svg viewBox="28 0 334 322" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><rect x="-300" y="-300" width="1000" height="700" fill="#2a1420"/><g>${crowdS}</g><path d="M120-400H270L400 260H-10Z" fill="#fff" opacity=".07"/>
+  <path d="M-300 322V262L20 236H370L690 262V322Z" fill="#cfdde6"/><path d="M-300 400V322H690V400Z" fill="#a9bcc8"/>
+  ${[['#e23b3b',150],['#f4f1ea',178],['#3f6fd8',206]].map(([c,y])=>`<path d="M-300 ${y+8}L22 ${y}H368L690 ${y+8}" fill="none" stroke="${c}" stroke-width="5"/>`).join('')}<path d="M16 140h12v98h-12zM362 140h12v98h-12z" fill="#e9e3d6" stroke="${INK}" stroke-width="2"/>
+  ${F(0)}${F(1)}${mark}${turn}${hz}<g id="fxg"></g></svg>`}
+const ret=(x,t)=>{const w=t==='h'?29:46,h=t==='h'?28:33,y=t==='h'?106:184,k=11;return `<path d="M${x-w} ${y-h+k}v${-k}h${k}M${x+w-k} ${y-h}h${k}v${k}M${x+w} ${y+h-k}v${k}h${-k}M${x-w+k} ${y+h}h${-k}v${-k}"/>`};
+const SPOT={h:[0,112],b:[0,185],l:[44,150],r:[-44,150],g:[0,235]};
+function animate(f){const g=$('fxg'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!g)return;const A=$('f'+f.a),B=$('f'+(1-f.a)),dir=f.a?-1:1;
+  if(!calm&&A.animate){if(S.down!==f.a)A.animate([{transform:'none'},{transform:`translate(${dir*(f.pow?46:30)}px,-4px)`,offset:.35},{transform:'none'}],{duration:f.pow?420:300,easing:'ease-out'});
+    if(f.slipped||f.miss&&!f.counter)B.animate([{transform:'none'},{transform:`translate(${dir*16}px,8px)`,offset:.4},{transform:'none'}],{duration:420});
+    else if(f.hit.some(h=>h[0]!==f.a))B.animate([{transform:'none'},{transform:`translate(${dir*14}px,0)`},{transform:`translate(${dir*-6}px,0)`},{transform:'none'}],{duration:360,delay:90})}
+  const big=f.hit.reduce((a,h)=>Math.max(a,h[2]),0);if(big)snd(f.blocked?'block':'punch',Math.min(1,.5+big*.15),.09);if(f.down>=0){snd('fall',1,.4);snd('crowd',.9,.3)}
+  const W=[...f.hit.map(([i,p,n])=>[(i?280:110)+SPOT[p][0],SPOT[p][1],'-'+n])];if(f.slipped)W.push([f.a?110:280,70,'Slipped']);else if(f.miss&&!f.counter)W.push([f.a?110:280,80,'Miss']);if(f.down>=0)W.push([195,150,'Down!']);
+  g.innerHTML=W.map(([x,y,t])=>`<text class="pop" x="${x}" y="${y}">${t}</text>`).join('');
+  [...g.children].forEach(t=>{if(!calm&&t.animate)t.animate([{transform:'translateY(8px)',opacity:0},{transform:'none',opacity:1,offset:.15},{transform:'translateY(-14px)',opacity:1,offset:.75},{transform:'translateY(-24px)',opacity:0}],{duration:1500,fill:'forwards'})});setTimeout(()=>{if(g.isConnected)g.innerHTML=''},1500)}
+
+/* ---------- the fight screen ---------- */
+const odds=pow=>{let p=0;for(const[v,q]of Object.entries(dist(S.cu,pow)))if(punch(v,S.F[who()],S.tgt,pow).d)p+=q;return Math.round(p*100)};
+function grid(){const f=S.F[who()],cs=S.pow?[1,2,3,4,5,6,7,8,9,10,11]:[0,1,2,3,4,5];
+  return `<div class="grid${S.app?' ro':''}" style="--n:${cs.length}"><span class="sr">White die</span><span></span>${cs.map(c=>`<span>${c+1}</span>`).join('')}${GRID.map((_,r)=>`<span class="w">${r+1}</span>`+cs.map(c=>{const v=raw(S.cu,r,c),x=v?punch(v,f,S.tgt,S.pow):{},t=!v?'?':x.c?'C':x.k?'KD':x.d||'–';return `<button class="cl ${!v?'':x.c?'ct':x.k?'kd':'n'+(x.d||0)}${cuI(r,c)>=0?' cu':''}" data-a="sq" data-v="${r},${c}" ${S.app?'tabindex="-1"':''} aria-label="White ${r+1}, black ${c+1}: ${v?x.c?'counter':x.k?'knockdown':x.d?x.d+' damage':'miss':'blank'}">${t}</button>`}).join('')).join('')}</div>`}
+const six=need=>`<div class="six">${[1,2,3,4,5,6].map(n=>`<button data-a="d" data-v="${n}" class="${n>=need?'y':''}"${S.app?' disabled style="opacity:1"':''}>${n}</button>`).join('')}</div>`;
+const parts=(f,a)=>`<div class="opts">${PARTS.filter(p=>f.hp[p]<MAX[p]).map(p=>`<button data-a="${a}" data-v="${p}"><b>${PN[p][0].toUpperCase()+PN[p].slice(1)}</b><small>${f.hp[p]} of ${MAX[p]} left${['',', hurt',', in the red',', gone'][lvl(f,p)]}</small></button>`).join('')}</div>`;
+const foot=(x='')=>`<div class="pf">${x}<button data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button class="ic" data-a="mute" aria-label="Sound ${muted()?'off':'on'}">${IC(muted()?'off':'snd')}</button></div>`;
+const rollB=t=>`<button class="pri" data-a="roll">${t}</button>`;
+function panel(){const a=who(),d=1-a,f=S.F[a],q=S.F[d],N=t=>esc(nm(t)),pn=S.pow?'power punch':'jab',to=PN[S.tgt],wait=t=>`<h2>${N(t)} is thinking…</h2>`;
+  switch(S.phase){
+  case 'aim':{if(cpuIs(a))return wait(a)+foot();const j=canJab(f),p=canPow(f),none=!j&&!p,hurt=needy(f).length;
+    return `<h2>${N(a)}, pick your punch</h2><div class="seg tg" style="margin-top:7px"><button data-a="tgt" data-v="h" aria-pressed="${S.tgt==='h'}">Head</button><button data-a="tgt" data-v="b" aria-pressed="${S.tgt==='b'}">Body</button></div>
+    <div class="opts"><button class="pri" data-a="throw" data-v="0" ${j?'':'disabled'}><b>Jab</b><small>${j?`Left hand, 1 black die. Lands ${odds(0)}%. Can’t be slipped${lvl(f,'l')>1?'. Weak: 1 less damage':''}`:'Left arm is gone'}</small></button>
+    <button class="pri" data-a="throw" data-v="1" ${p?'':'disabled'}><b>Power punch</b><small>${p?`Right hand, 2 black dice. Lands ${odds(1)}%. Hits harder${lvl(f,'r')>1?'. Weak: 1 less damage':''}`:f.hp.r<=0?'Right arm is gone':'Winded: not twice in a row'}</small></button></div>
+    ${foot(`<button data-a="clinch" ${hurt&&(f.cl>0||none)?'':'disabled'}>Clinch (${f.cl} left)</button>`)}`}
+  case 'clinch':return `<h2>Hold on and get 1 back</h2><p class="sub">Skip your punch. Which part gets a rest?</p>${parts(f,'cpick')}${foot('<button data-a="back">Back</button>')}`;
+  case 'def':{if(cpuIs(d))return wait(d)+foot();const o=defs(q,S.pow),B=(k,t,s,no)=>`<button data-a="def" data-v="${k}" ${o.includes(k)?'':'disabled'}><b>${t}</b><small>${o.includes(k)?s:no}</small></button>`,bl=S.pow?'The arm takes it, but 1 gets through':'The arm takes all of it',n=slipNeed(q);
+    return `<h2>${N(d)}, a ${pn} to your ${to}!</h2><p class="sub">Choose before the dice are rolled.</p><div class="opts">${B('take','Take it','Trust your chin')}${B('slip','Slip',`Costs 1 leg if it was going to land. ${n} or higher dodges, 6 counters`,S.pow?'Legs are gone':'A jab is too quick to slip')}${B('br','Block, right arm',bl,'Right arm is gone')}${B('bl','Block, left arm',bl,'Left arm is gone')}</div>${foot()}`}
+  case 'roll':return `<h2>${N(a)}: roll ${S.pow?'1 white, 2 black':'1 white, 1 black'}</h2><p class="sub">${S.pow?'Power punch':'Jab'} to the ${to}. ${N(d)} ${{take:'is taking it',bl:'blocks with the left arm',br:'blocks with the right arm',slip:'will try to slip'}[S.df]}. ${S.app?'':`White is the row, black ${S.pow?'total ':''}is the column.`}</p>${grid()}${foot(rollB(S.app?'Roll':'Roll for me'))}`;
+  case 'slip':return `<h2>${N(d)}: roll 1 die to slip</h2><p class="sub">It’s on target for ${punch(S.v,f,S.tgt,S.pow).d}. ${slipNeed(q)} or higher dodges it. A 6 counters for 2.</p>${six(slipNeed(q))}${foot(rollB(S.app?'Roll':'Roll for me'))}`;
+  case 'count':{const n=upNeed(S.F[S.down]);return `<h2>${N(S.down)} is down! ${['','Three… ','Six… '][S.cnt]}</h2><p class="sub">Roll ${n} or higher to beat the count. ${3-S.cnt} ${S.cnt===2?'try':'tries'} left.</p>${six(n)}${foot(rollB(S.app?'Roll':'Roll for me'))}`}
+  case 'corner':{const c=S.cards[S.cards.length-1];if(cpuIs(S.cnr))return wait(S.cnr)+foot();return `<h2>${N(S.cnr)}’s corner</h2><p class="sub">Round ${S.rd} ${c[0]===c[1]?'was even, 10–10':`to ${N(c[0]>c[1]?0:1)}, 10–${Math.min(...c)}`}. Pick one part to work on. It gets 2 back.</p>${parts(S.F[S.cnr],'heal')}${foot()}`}
+  case 'over':return `<h2 style="font-size:32px">${N(S.win)} wins</h2><p class="sub">${HOW[S.how][0].toUpperCase()+HOW[S.how].slice(1)}, ${S.how==='DEC'?S.score.slice().sort((x,y)=>y-x).join('–'):`round ${S.rd}`}</p><div class="opts"><button class="pri" data-a="again"><b>Rematch</b></button><button data-a="tab" data-v="stats"><b>See the stats</b></button></div>${foot('<button data-a="new">New fight</button>')}`}}
+function fight(){const c=S.cards.reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]),last=S.log.filter(e=>!/^Round \d+(,|$)/.test(e.t)).slice(-1)[0];
+  return `<div class="play"><div class="bar"><div class="nm">${esc(nm(0))}</div><div class="mid"><b>${c[0]} – ${c[1]}</b>${S.phase==='over'?'Final':S.phase==='corner'?`End of round ${S.rd}`:`Round ${S.rd}${S.rd>S.n?' (extra)':' of '+S.n}, punch ${Math.min(S.turn+1,TURNS*2)} of ${TURNS*2}`}</div><div class="nm">${esc(nm(1))}</div></div>
+  <div class="ring">${ring()}<div class="cap" aria-live="polite">${last?esc(last.t):S.phase==='aim'?'Tap your opponent’s head or body to aim':''}</div></div><section class="pn">${panel()}</section></div>`}
+
+/* ---------- setup ---------- */
+function setup(){const cpu=D.mode==='cpu',ap=D.app==null?cpu:D.app,seg=(k,o,v)=>`<div class="seg">${o.map(([x,t,s])=>`<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${String(x)===String(v)}">${t}${s?`<small>${s}</small>`:''}</button>`).join('')}</div>`;
+  const F0=FTR(),none=()=>'',C=i=>COL[D.col[i]][1];
+  const cor=i=>`<div>${i&&cpu?'<div class="lbl">Computer</div>':`<label for="n${i}">${cpu?'Your name':i?'Fighter 2':'Fighter 1'}</label><input id="n${i}" maxlength="14" autocomplete="off" list="past" value="${esc(D.names[i])}" placeholder="${cpu?'You':i?'Fighter 2':'Fighter 1'}">`}<div class="dots">${COL.map(([n],c)=>`<button data-a="col" data-v="${i},${c}" aria-label="${n}" aria-pressed="${D.col[i]===c}" style="--c:${COL[c][1]}"><i></i></button>`).join('')}</div></div>`;
+  return `<h1>Boxing Dice</h1><svg class="poster" viewBox="0 0 390 172" aria-hidden="true"><svg x="0" y="0" width="390" height="172" viewBox="0 0 390 172"><g transform="translate(118 34) rotate(-4) scale(1.16)">${man(F0,C(0),'',none)}</g><g transform="translate(272 34) rotate(4) scale(1.16)">${man(F0,C(1),'',none)}</g></svg></svg>
+  <section class="card" style="position:relative">${seg('mode',[['two','Two players'],['cpu','vs Computer']],D.mode)}<div class="crn">${cor(0)}${cor(1)}</div>
+  <datalist id="past">${[...new Map([...H.flatMap(g=>g.names.filter((_,t)=>!g.cpu||g.cpu.t!==t)),...(window.DICE&&DICE.names?DICE.names():[])].map(n=>[key(n),n])).values()].slice(0,30).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  ${cpu?`<div class="lbl">Computer’s skill</div>${seg('lv',LV.map((x,i)=>[i,x]),D.lv)}`:''}
+  <div class="lbl">Rounds</div>${seg('n',[[3,'3','Quick'],[6,'6','Main event'],[10,'10','Title fight']],D.n)}
+  <div class="lbl">Dice</div>${seg('app',[[false,'Our own dice'],[true,'App rolls']],ap)}
+  <details class="cd"${D.cu.some(Boolean)?' open':''}><summary>Custom squares</summary><p class="mut" style="margin-bottom:8px">Leave one blank and whoever rolls it first picks what it does.</p><div class="cus">${CUSTOM.map(([r,c],i)=>`<label>White ${r+1}, black ${c+1}<select id="cu${i}" data-cu="${i}"><option value="">Blank</option>${EFF.map(v=>`<option value="${v}"${D.cu[i]===v?' selected':''}>${EN[v]}</option>`).join('')}</select></label>`).join('')}</div></details>
+  <button class="pri go" data-a="start">Start the fight</button></section>`}
+
+/* ---------- stats and records ---------- */
+const hurtMap=(s,c)=>{const f=FTR();for(const p of PARTS)f.hp[p]=Math.max(MAX[p]-s['t'+p],0);const mx=Math.max(1,...PARTS.map(p=>s['t'+p]));
+  const g=FTR();for(const p of PARTS){const v=s['t'+p]/mx;g.hp[p]=s['t'+p]===0?MAX[p]:v>.66?1:v>.25?MAX[p]*.5:MAX[p]}return `<svg viewBox="-70 -44 140 262" aria-hidden="true">${man(g,c,'',p=>s['t'+p])}</svg>`};
+function statsOf(g){const [a,b]=g.st,pc=(l,t)=>`${l}/${t}${t?` (${Math.round(l/t*100)}%)`:''}`,R=[['Knockdowns',x=>x.kd],['Jabs landed',x=>pc(x.jl,x.jt)],['Power landed',x=>pc(x.pl,x.pt)],['Damage to the head',x=>x.hd],['Damage to the body',x=>x.bd],['Blocks',x=>x.blk],['Slips',x=>pc(x.sm,x.sa)],['Counters',x=>x.ctr],['Clinches',x=>x.cl]];
+  return `<section class="card"><h3>Damage taken</h3><div class="maps">${[0,1].map(t=>`<div><b>${esc(g.names[t])}</b>${hurtMap(g.st[t],COL[g.col[t]][1])}<p class="mut">${PARTS.map(p=>g.st[t]['t'+p]).reduce((x,y)=>x+y,0)} in all</p></div>`).join('')}</div></section>
+  <section class="card"><table class="cmp"><tbody><tr><td>${esc(g.names[0])}</td><td></td><td>${esc(g.names[1])}</td></tr>${R.map(([n,f])=>`<tr><td>${f(a)}</td><td>${n}</td><td>${f(b)}</td></tr>`).join('')}</tbody></table></section>
+  ${g.cards.length?`<section class="card"><h3>Judges’ card</h3><div style="overflow-x:auto"><table><thead><tr><th>Round</th>${g.cards.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${[0,1].map(t=>`<tr><td>${esc(g.names[t])}</td>${g.cards.map(c=>`<td>${c[t]}</td>`).join('')}<td><b>${g.cards.reduce((x,c)=>x+c[t],0)}</b></td></tr>`).join('')}</tbody></table></div></section>`:''}`}
+const logOf=g=>`<ul class="log">${g.log.slice().reverse().map(e=>`<li class="${e.k}"><span>R${e.r}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`;
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),howT=g=>g.how==='DEC'?`Decision ${g.score[g.win]}–${g.score[1-g.win]}`:`${g.how==='KO'?'KO':'TKO'}, round ${g.rd}`;
+function records(){const P={};for(const g of H.slice().sort((a,b)=>a.at-b.at))g.names.forEach((n,t)=>{const c=g.cpu&&g.cpu.t===t;if(c)return;const p=P[key(n)]=P[key(n)]||{w:0,l:0,ko:0,kd:0,cw:0,cl:0};p.n=n;const w=g.win===t;if(g.cpu){p[w?'cw':'cl']++}else{p[w?'w':'l']++;if(w&&g.how!=='DEC')p.ko++}p.kd+=g.st[t].kd});
+  const L=Object.values(P).sort((a,b)=>b.w-a.w||a.l-b.l);
+  return `<h1>Records</h1><section class="card">${L.length?`<table><thead><tr><th>Fighter</th><th>W–L</th><th>KOs</th><th>Downs</th><th>vs CPU</th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td>${p.w}–${p.l}</td><td>${p.ko}</td><td>${p.kd}</td><td>${p.cw}–${p.cl}</td></tr>`).join('')}</tbody></table>`:'<p>No finished fights yet. Use the same name each time and your record builds up here.</p>'}</section>
+  ${H.length?`<section class="card"><h3>Past fights</h3><div class="gl">${H.slice().sort((a,b)=>b.at-a.at).map(g=>`<button data-a="show" data-v="${esc(g.id)}"><b>${esc(g.names[g.win])} beat ${esc(g.names[1-g.win])}</b><span>${howT(g)}, ${day(g.at)}</span></button>`).join('')}</div></section>`:''}
+  <section class="card"><h3>Hours logged</h3><p id="hrs">${hours()}</p></section>
+  ${window.SNDB?'':`<section class="card"><h3>Backup</h3><p class="mut">Records live on this device only. Restoring a file adds any fights this device doesn’t have.</p><div class="row"><button class="pri" data-a="exp">Save a backup</button><label class="btn" for="imp" style="margin:0;background:var(--in)">Restore</label><input class="sr" id="imp" type="file" accept=".json,application/json"></div></section>`}`}
+// A backup comes from a file, so every value is checked and rebuilt before it's shown.
+function cleanGame(g){const N=(v,m=1e6)=>Number.isFinite(+v)?Math.max(0,Math.min(m,Math.round(+v))):0,s=(v,n)=>String(v==null?'':v).slice(0,n),two=f=>[0,1].map(f);
+  if(!g||!g.id||!Array.isArray(g.names)||!Array.isArray(g.score)||!Array.isArray(g.st)||!HOW[g.how]||![0,1].includes(g.win))return null;const sc=two(t=>N(g.score[t]));if(!(sc[g.win]>sc[1-g.win]))return null;
+  return{id:s(g.id,40),at:N(g.at,9e15)||Date.now(),names:two(t=>s(g.names[t],14)||'Fighter'),score:sc,win:g.win,how:g.how,rd:N(g.rd,99),n:[3,6,10].includes(g.n)?g.n:6,cards:(Array.isArray(g.cards)?g.cards:[]).slice(0,60).map(c=>two(t=>N((c||[])[t],10))),col:two(t=>COL[(g.col||[])[t]]?+g.col[t]:t),
+    st:two(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);return o}),log:(Array.isArray(g.log)?g.log:[]).slice(0,2000).map(e=>({t:s(e&&e.t,200),k:e&&e.k==='k'?'k':'',r:N(e&&e.r,99)})),...(g.cpu?{cpu:{t:g.cpu.t?1:0,lv:N(g.cpu.lv,2)}}:{})}}
+// Adds a backup's fights to the ones here (the 1 - 7 home screen's Restore uses this too).
+function takeIn(d){if(d.app!=='boxing-dice'||!Array.isArray(d.history))throw 0;const ids=new Set(H.map(g=>g.id));let n=0;for(const x of d.history){const g=cleanGame(x);if(g&&!ids.has(g.id)){H.push(g);ids.add(g.id);n++}}ls.set('bx.history',H);if(d.time&&+d.time.ms>timeLog().ms)ls.set('bx.time',{...timeLog(),ms:+d.time.ms});return n}
+window.takeIn=takeIn;
+
+/* ---------- rules ---------- */
+function rules(){const sec=(t,a,o)=>`<details${o?' open':''}><summary>${t}</summary><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+  return `<h1>Rules</h1>${sec('Quick start',['Fighters take turns throwing one punch. Each throws 4 a round.','Aim at the head or the body, then pick a jab or a power punch.','The other fighter picks a defense: take it, block with an arm, or slip.','Roll. The white die is the row. The black die, or the total of two, is the column. The number in the square is the damage.','Damage comes off that body part and stays off. Hurt parts work worse, and parts at zero stop working.'],1)}
+  ${sec('Punches',['<b>Jab:</b> left hand, 1 black die. Lands more often, and is too quick to slip.','<b>Power punch:</b> right hand, 2 black dice. Hits harder, but walks into more counters.','The body is easier to hit than the head. Some squares only land on the body.','<b>KD</b> is a knockdown on a clean head shot. To the body, or if it’s blocked, it counts as 4 damage.','<b>C</b> is a counter: you miss and take 1 to the head.','<b>Three custom squares</b> are outlined. Set them before the fight, or leave them blank and whoever rolls one first picks what it does.'])}
+  ${sec('Defense',['<b>Take it:</b> the punch lands as rolled.','<b>Block:</b> the arm you choose takes the damage instead. On a power punch, 1 still gets through. If the arm can’t absorb it all, the rest gets through too.','<b>Slip</b> (power punches only): if the punch was going to land, it costs 1 leg. Then roll one die: 4 or higher dodges it, and a 6 also counters for 2 to the head.'])}
+  ${sec('The body map',['Each part starts with this many points: head 8, body 8, each arm 5, legs 5.','<b>Orange</b> is hurt. <b>Red</b> is a third or less left, and it works worse. <b>Black</b> is gone.','<b>Left arm:</b> in the red, jabs do 1 less. Gone, you can’t jab or block with it.','<b>Right arm:</b> in the red, power punches do 1 less. Gone, you can’t throw them or block with it.','<b>Both arms gone:</b> the referee stops the fight.','<b>Body:</b> in the red you’re winded, so no two power punches in a row. At zero, you go down.','<b>Legs:</b> in the red, you need 5 or higher to slip, and getting up is harder. Gone, you can’t slip.','<b>Head:</b> at zero, you go down.'])}
+  ${sec('Knockdowns',['You get 3 tries with one die to beat the count. You need 3 or higher the first time you go down, 4 the second, 5 the third, and never more than 6. Add 1 if your legs are in the red or gone.','Get up, and your head and body go back to at least 3.','Miss all three and it’s a knockout. Three knockdowns in one round is a TKO.'])}
+  ${sec('Clinches and corners',['<b>Clinch:</b> skip your punch and get 1 back on any part. You have 2 a fight. If you have no punch left to throw, you can always clinch.','<b>Between rounds,</b> each corner works on one part and it gets 2 back. That can bring back an arm that was gone.'])}
+  ${sec('The judges',['Fewer knockdowns wins the round. If that’s even, more clean damage to the head and body does. Punches the arms block don’t count.','The winner gets 10 and the loser 9, or less for extra knockdowns.','If the cards are tied after the last round, you fight extra rounds until they aren’t.'])}
+  ${sec('Playing the computer',['Rookie, Pro and Champion change how well it decides. Its dice are always fair.'])}
+  <section class="card"><p class="mut">Every sound is a real recording from Freesound, public domain (CC0), trimmed. Bell: “Boxing Bell Signals” by Mateusz_Chenc. Punches: “boxing glove punches big various” by kyles. Crowd: “G29-44-Fight Crowd Yelling” by craigsmith. Knockdown: “Body Hitting Stage” by genel. Dice: “Rolling Dice” by qubodup. Version ${APPV}.</p></section>`}
+
+/* ---------- hours logged: counts only while the app is on screen ---------- */
+const TICK=5000;let seen=0;const timeLog=()=>{const t=ls.get('bx.time');return t&&t.ms>=0?t:{ms:0,since:Date.now()}};
+const hours=()=>{const t=timeLog(),m=Math.floor(t.ms/6e4);return `<b>${m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`}</b> since ${day(t.since)}`};
+function tick(){const now=Date.now(),d=now-seen,on=document.visibilityState==='visible';if(seen&&d>0&&d<TICK*3){const t=timeLog();t.ms+=d;ls.set('bx.time',t)}seen=on?now:0;const e=$('hrs');if(e&&on)e.innerHTML=hours()}
+document.addEventListener('visibilitychange',tick);addEventListener('pagehide',()=>{tick();seen=0});addEventListener('pageshow',tick);setInterval(tick,TICK);
+
+/* ---------- sounds: every one is a recording (credits on the Rules tab) ---------- */
+let ac=null;const REC={bell:{f:'bell',takes:[0],len:2.9,gain:.5},end:{f:'bell',takes:[3],len:3.9,gain:.45},punch:{f:'punch',takes:[0,.5,1,1.5,2,2.5],len:.48,gain:.7},block:{f:'punch',takes:[0,1,2],len:.3,gain:.3},fall:{f:'fall',takes:[0],len:.9,gain:.7},dice:{f:'dice',takes:[0,1,2,3],len:.52,gain:.5},crowd:{f:'crowd',takes:[0],len:6.8,gain:.5}};
+const muted=()=>!!ls.get('dice.mute');
+// iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets the player's own music keep going.
+function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new(window.AudioContext||window.webkitAudioContext)();
+    for(const f of new Set(Object.values(REC).map(r=>r.f)))(window.SNDB?Promise.resolve(Uint8Array.from(atob(SNDB[f]),c=>c.charCodeAt(0)).buffer):fetch(`sounds/${f}.mp3`).then(x=>x.ok?x.arrayBuffer():Promise.reject())).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).then(b=>{for(const[n,r]of Object.entries(REC))if(r.f===f){r.b=b;if(r.want&&performance.now()-r.want<2500)snd(n);r.want=0}}).catch(()=>{})}
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
+addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
+function snd(n,vol=1,delay=0){if(!ac||muted()||document.visibilityState!=='visible')return;const r=REC[n];if(!r.b){r.want=n==='bell'?performance.now():0;return}
+  try{let k=Math.floor(Math.random()*r.takes.length);if(k===r.last)k=(k+1)%r.takes.length;r.last=k;const t=ac.currentTime+.01+delay,b=ac.createBufferSource(),g=ac.createGain();b.buffer=r.b;g.gain.value=r.gain*vol;b.connect(g);g.connect(ac.destination);b.start(t,r.takes[k],r.len)}catch(e){}}
+
+/* ---------- actions ---------- */
+const dlg=h=>{ovl.innerHTML=`<div class="ov"><div class="mod" role="dialog" aria-modal="true" tabindex="-1">${h}</div></div>`;ovl.querySelector('.mod').focus({preventScroll:true})};
+const A={
+  home(){location.href='../'},tab(b){tab=b.dataset.v;render();scrollTo(0,0)},
+  set(b){const k=b.dataset.k,v=b.dataset.v;D[k]=k==='mode'?v:JSON.parse(v);keep()},
+  col(b){const[i,c]=b.dataset.v.split(',').map(Number);if(D.col[1-i]===c)D.col[1-i]=D.col[i];D.col[i]=c;keep()},
+  start(){const cpu=D.mode==='cpu',n=D.names.map(x=>x.trim());ls.set('bx.setup',D);let N=cpu?[n[0]||'You','Computer']:[n[0]||'Fighter 1',n[1]||'Fighter 2'];if(key(N[0])===key(N[1])){toast('Give each fighter a different name');return}
+    start({names:N,col:D.col.slice(),n:D.n,cu:D.cu,app:D.app==null?cpu:D.app,cpu:cpu?{t:1,lv:D.lv}:null})},
+  again(){start({names:S.names,col:S.col,n:S.n,cu:S.cu,app:S.app,cpu:S.cpu})},
+  new(){S=null;ls.set('bx.game',null);undo=[];render()},
+  quit(){dlg('<h3>Leave this fight?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="pri" data-a="new2">Leave it</button><button data-a="close">Keep fighting</button></div>')},new2(){ovl.innerHTML='';tab='game';A.new()},
+  tgt(b){if(S.phase!=='aim'||cpuIs(who()))return;S.tgt=b.dataset.v;ls.set('bx.game',S);render()},
+  throw(b){act(()=>{S.pow=+b.dataset.v;S.phase='def'})},clinch(){act(()=>{S.phase='clinch'})},back(){A.undo()},cpick(b){act(()=>clinch(b.dataset.v))},
+  def(b){act(()=>{S.df=b.dataset.v;S.phase='roll'})},heal(b){act(()=>heal(b.dataset.v))},
+  sq(b){if(S.app||S.phase!=='roll'||rolling)return;const[r,c]=b.dataset.v.split(',').map(Number);square(r,c)},
+  fill(b){const[i,v]=b.dataset.v.split(',');ovl.innerHTML='';act(()=>{S.cu[i]=v;say(`${nm(who())} sets a custom square: ${EN[v]}`);rolled(v)})},
+  d(b){if(rolling)return;const n=+b.dataset.v;act(()=>S.phase==='slip'?finishPunch(n):count(n))},
+  roll(){if(S.phase==='roll')rollPunch();else if(S.phase==='slip')roll([0],r=>act(()=>finishPunch(r[0])));else if(S.phase==='count')roll([0],r=>act(()=>count(r[0])))},
+  undo(){if(!undo.length||rolling)return;clearTimeout(timer);S=JSON.parse(undo.pop());syncHist();ls.set('bx.game',S);render()},
+  mute(){ls.set('dice.mute',!muted());if(muted()&&ac)ac.suspend();else wake();render()},
+  show(b){const g=H.find(x=>x.id===b.dataset.v);if(g)dlg(`<h3>${esc(g.names[g.win])} beat ${esc(g.names[1-g.win])}</h3><p class="mut">${howT(g)}, ${day(g.at)}${g.cpu?`, ${LV[g.cpu.lv]} computer`:''}</p>${statsOf(g)}<details><summary>Punch by punch</summary>${logOf(g)}</details><div class="row"><button class="pri" data-a="close">Close</button><button data-a="del" data-v="${esc(g.id)}">Delete this fight</button></div>`)},
+  del(b){if(b.dataset.ok){H=H.filter(g=>g.id!==b.dataset.v);ls.set('bx.history',H);ovl.innerHTML='';render();toast('Fight deleted')}else{b.dataset.ok=1;b.textContent='Tap again to delete'}},
+  close(){ovl.innerHTML='';think()},
+  exp(){const f=new File([JSON.stringify({app:'boxing-dice',v:1,history:H,time:timeLog()})],`boxing-dice-${new Date().toLocaleDateString('en-CA')}.json`,{type:'application/json'}),dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('Backup saved')};
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')dl()});else dl()}};
+function keep(){ls.set('bx.setup',D);render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ovl.innerHTML&&!ovl.querySelector('[data-a=fill]'))A.close()});
+document.addEventListener('input',e=>{const m=/^n([01])$/.exec(e.target.id);if(m){D.names[m[1]]=e.target.value;ls.set('bx.setup',D)}});
+document.addEventListener('change',async e=>{if(e.target.dataset.cu){D.cu[e.target.dataset.cu]=e.target.value;ls.set('bx.setup',D)}
+  if(e.target.id==='imp'&&e.target.files[0]){try{let d=JSON.parse(await e.target.files[0].text());if(d.app==='dice-games')d=d.boxing||{};const n=takeIn(d);render();toast(n?`${n} fight${n===1?'':'s'} added`:'Nothing new in that backup')}catch(x){toast('That isn’t a Boxing Dice backup')}}});
+function IC(k){return `<svg viewBox="0 0 24 24" aria-hidden="true">${{home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',game:'<path d="M7 20v-4c-2-1-3-3-3-6 0-4 3-6 7-6h3c4 0 6 2 6 6 0 3-1 5-3 6v4zM7 16h10M4 11h7c2 0 2-3 0-3"/>',stats:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',rec:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 4 1 5 3 5M17 6h3c0 4-1 5-3 5"/>',rules:'<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',snd:'<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>',off:'<path d="M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6"/>'}[k]}</svg>`}
+function render(){const on=tab==='game'&&!!S;document.body.classList.toggle('on',on);
+  $('nav').innerHTML=(window.SNDB?'':`<button data-a="home">${IC('home')}Home</button>`)+[['game',S?'Fight':'Setup'],['stats','Stats'],['rec','Records'],['rules','Rules']].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${IC(k)}${t}</button>`).join('');
+  app.innerHTML=tab==='game'?(S?fight():setup()):tab==='stats'?`<h1>Stats</h1>${S?statsOf(S)+`<section class="card"><h3>Punch by punch</h3>${logOf(S)}</section>${S.phase==='over'?'':'<button data-a="quit">Leave this fight</button>'}`:'<section class="card"><p>Start a fight and its stats show up here. Finished fights are on the Records tab.</p></section>'}`:tab==='rec'?records():rules();think()}
+{const g=ls.get('bx.game');if(g&&g.sv===1&&Array.isArray(g.F))S=g;if(new URLSearchParams(location.search).get('tab')==='rec')tab='rec'}
+render();
+}
+</script>
+</body>
+</html>
