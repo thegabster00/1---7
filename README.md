@@ -98,6 +98,12 @@ All trimmed. All are CC0 unless noted.
 - Shots: [golf ball hits](https://freesound.org/s/622414/) by fluctuating_frequency
 - Putts: [Golf Ball Putt](https://freesound.org/s/119451/) by lmbubec
 - In the hole: [Minigolf putt, right into the hole!](https://freesound.org/s/512505/) by pfranzen
-- Water: [Water splash 5](https://freesound.org/s/164596/)
+- Water: [Big Water Splash](https://freesound.org/s/442773/) by qubodup
+- Lava: [Stove Water Sizzle](https://freesound.org/s/170235/) by roachpowder
+- Sand: [Digging in wet course sand (2)](https://freesound.org/s/651293/) by f3bbbo
+- Trees: [hit - wooden - tree 01](https://freesound.org/s/406282/) by Anthousai
+- Landing: [Falling on grass_01](https://freesound.org/s/841851/) by Dreadman247
+- Birdie: [Northern Cardinal Closeup](https://freesound.org/s/737543/) by itinerantmonk108
+- Eagle: [G12-35a-Eagle Cries](https://freesound.org/s/437968/) by craigsmith
 - Clapping: [Golf Crowd Applauds](https://freesound.org/s/479967/) by craigsmith
 - Cheering and unhappy crowd: the same files as baseball. Dice: the same file as boxing

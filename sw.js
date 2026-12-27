@@ -2,13 +2,13 @@
 // the stored copy is used only offline. When sounds, icons or fonts change, raise the number in V.
 // The separate Football (fd-), Basketball (bd-) and Baseball (bsb-) apps share this address, so only ever
 // delete this app's own caches (dice-...).
-const V = 'dice-v7';
+const V = 'dice-v8';
 const SHELL = ['./', './shared.js', './manifest.webmanifest', './fonts/archivo.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './football/', './football/online.html', './football/icon-192.png', ...['whistle', 'kick', 'hit', 'dice', 'coin', 'horn', 'doink', 'drums'].map(x => `./football/sounds/${x}.mp3`),
   './basketball/', ...['cash', 'swish', 'rim', 'cheer'].map(x => `./basketball/${x}.mp3`),
   './baseball/', ...['bat', 'glove', 'ump', 'smash', 'ding', 'organ', 'homer', 'cheer', 'groan', 'dice', 'chant', 'charge', 'claps', 'tell', 'stretch', 'bugle'].map(x => `./baseball/sounds/${x}.mp3`),
   './boxing/', ...['bell', 'punch', 'fall', 'crowd', 'dice'].map(x => `./boxing/sounds/${x}.mp3`),
-  './golf/', ...['hit', 'putt', 'drop', 'splash', 'clap', 'cheer', 'groan', 'dice'].map(x => `./golf/sounds/${x}.mp3`)];
+  './golf/', ...['hit', 'putt', 'drop', 'splash', 'sizzle', 'sand', 'tree', 'thud', 'birdie', 'eagle', 'clap', 'cheer', 'groan', 'dice'].map(x => `./golf/sounds/${x}.mp3`)];
 const store = () => caches.open(V);
 self.addEventListener('install', e => { e.waitUntil(store().then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
