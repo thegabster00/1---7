@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9bd5ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="1 - 7">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png">
+<title>Golf Dice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#9bd5ef;--panel:#fffdf6;--in:#e2f1f8;--tile:#e9f5dc;--tile2:#d9ecc6;--ink:#17324a;--mut:#4c6475;--line:rgba(23,50,74,.16);--org:#ffcf3f;--orgd:#a35a00;--dark:#17324a;--acc:#17324a;--red:#c4281b;--grn:#23743a;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "DM Sans",system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
+button,.btn{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;border-radius:16px;min-height:46px;padding:8px 16px;background:var(--in);font-weight:600;font-size:15px;line-height:1.2}
+.btn{display:inline-flex;align-items:center}
+:focus-visible{outline:3px solid var(--orgd);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--org);color:var(--acc);font-weight:700}.dk{background:var(--dark);color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mut{color:var(--mut)}
+.wrap{max-width:820px;margin:0 auto;padding:var(--top) max(12px,var(--r)) calc(100px + var(--bot)) max(12px,var(--l))}
+h1{font-weight:600;font-size:17px;line-height:1.3;margin:0;padding:12px 0 10px;text-align:center}
+h3{font-weight:700;font-size:18px;line-height:1.3;margin:20px 4px 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--bot));z-index:5;display:flex;width:min(420px,calc(100% - 28px));background:var(--dark);border-radius:28px;padding:8px;box-shadow:0 10px 26px rgba(23,50,74,.35)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;color:#c3d5e0;padding:6px 2px;font-size:12px;font-weight:500;min-height:52px;border-radius:20px}
+svg.i{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=true]{background:var(--org);color:var(--acc);font-weight:700}
+.card{background:var(--panel);border-radius:22px;padding:16px;margin:10px 0}
+/* setup */
+.setup{background:var(--panel);border-radius:26px;padding:14px 16px 16px;max-width:560px;margin:0 auto}
+.lbl{display:block;margin:12px 2px 5px;font-weight:600;font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--in);border-radius:18px;padding:4px}.seg button{background:none;padding:6px 4px;border-radius:14px;min-height:42px}.seg button[aria-pressed=true]{background:var(--org);color:var(--acc);font-weight:700}.seg.who{grid-auto-columns:auto;grid-template-columns:repeat(4,1fr) 2.6fr}
+.nms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.nms.one{grid-template-columns:1fr}
+input:not([type=file]),select{width:100%;min-height:46px;padding:8px 14px;font-size:16px;border-radius:14px;border:1px solid var(--line);background:var(--in)}
+.crs{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}.crs canvas{width:112px;height:134px;border-radius:16px;display:block}.crs b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.01em}.crs .row{margin-top:8px}.crs button{padding:8px 14px}
+.cus{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cus label{display:block;font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;color:var(--mut)}.cus select{display:block;padding:6px 8px;margin-top:3px;color:var(--ink);font-weight:600}
+.go{width:100%;min-height:54px;margin-top:16px;font-size:19px;border-radius:18px}
+/* course picker */
+.ov{position:fixed;inset:0;background:rgba(15,36,54,.6);display:grid;place-items:center;padding:12px;z-index:9}
+.mod{background:var(--panel);border-radius:26px;padding:18px;width:min(560px,100%);max-height:calc(100dvh - 24px - var(--top) - var(--bot));overflow:auto;outline:0}.mod h3{margin:0 0 10px;font-size:21px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pick button{padding:0 0 7px;font-size:14px;overflow:hidden;display:block}.pick canvas{display:block;width:100%;height:clamp(84px,15dvh,150px);margin-bottom:6px}.pick.c3{grid-template-columns:repeat(3,1fr)}.pick.c3 canvas{height:clamp(150px,34dvh,300px)}.pick [aria-pressed=true]{background:var(--org)}
+/* the game: exactly one screen */
+.on .wrap{padding-top:calc(6px + var(--top));padding-bottom:0}.on h1{display:none}
+.play{--h:calc(100dvh - 90px - var(--top) - var(--bot));height:var(--h);display:flex;flex-direction:column;gap:6px}
+.sb{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--dark);border-radius:16px;padding:4px;color:#fff}
+.sb div{padding:3px 8px 4px;border-radius:12px;line-height:1.15;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px}.sb span{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sb small{grid-column:1;font-size:12px;color:#c3d5e0;white-space:nowrap}.sb b{font-size:24px;grid-row:1/3;grid-column:2;font-variant-numeric:tabular-nums}.sb .up{background:var(--org);color:var(--acc)}.sb .up small{color:var(--acc)}.sb.n4 b{font-size:18px}.sb.n4 span{font-size:13px}.sb.n4 div{padding:3px 6px}
+.stage{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:6px}
+.map{position:relative;border-radius:18px;overflow:hidden;min-height:0;background:var(--tile2)}.map canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.aim{position:absolute;left:6px;right:6px;bottom:6px;display:grid;grid-template-columns:44px 1fr 44px;gap:4px;align-items:center}.aim button{padding:0;min-height:44px;background:var(--panel);display:grid;place-items:center;border-radius:14px}.aim span{background:var(--panel);border-radius:12px;padding:5px 2px;text-align:center;font-weight:700;font-size:14px;line-height:1.2}
+.side{display:flex;flex-direction:column;gap:6px;min-height:0}
+.info{flex:none;background:var(--panel);border-radius:18px;padding:7px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px}.info b{display:block;font-size:30px;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.info i{font-style:normal;font-size:.5em;font-weight:600;letter-spacing:0;margin-left:3px}.info .hn{white-space:nowrap;color:var(--ink);font-weight:700}.info small{display:block;font-size:13px;line-height:1.25;color:var(--mut)}
+.wind{text-align:center;font-weight:700;font-size:13px;line-height:1.15}.wind svg{display:block;width:30px;height:30px;margin:0 auto}
+.clubs{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:4px}.clubs button{min-height:0;padding:0 7px;border-radius:12px;background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:2px;font-size:12.5px;letter-spacing:-.01em;font-weight:500;white-space:nowrap}.clubs b{font-size:14.5px;font-variant-numeric:tabular-nums}.clubs button[aria-pressed=true]{background:var(--org);font-weight:700}.clubs button:disabled{opacity:1;background:rgba(255,253,246,.35)}
+.how{flex:none;text-align:center;font-size:14px;line-height:1.25;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart{flex:none;background:var(--panel);border-radius:18px;padding:3px 5px 5px}
+.grid{display:grid;grid-template-columns:14px repeat(6,minmax(0,1fr)) 3px repeat(6,minmax(0,1fr));gap:2px;--c:clamp(24px,calc((100dvh - 430px)/11.5),52px)}
+.grid span{display:grid;place-items:center;font-size:12px;line-height:1.3;font-weight:500;color:var(--mut)}.grid .w{font-weight:700;color:var(--ink);font-size:14px}
+.cl{min-height:0;height:var(--c);padding:0;border-radius:8px;background:var(--tile);font-weight:600;font-size:clamp(12.5px,3.4vw,19px);letter-spacing:-.04em;line-height:1}.cl.z{background:var(--tile2)}
+.cl.ok{background:var(--org);font-weight:800}.cl.in{background:var(--dark);color:#fff;font-weight:800}.cl.bad{color:var(--red)}.cl.cu{box-shadow:inset 0 0 0 2px var(--orgd)}.cl.hit{outline:3px solid var(--red);position:relative;z-index:1}.cl:disabled{opacity:1}.dim .cl:not(.hit){opacity:.4}
+.ctl{flex:none;min-height:52px;display:grid;grid-template-columns:1fr 1fr 46px 46px;gap:6px}.ctl button{min-height:52px;padding:4px 6px;font-size:16px;font-weight:700}.ctl small{display:block;font-weight:500;font-size:13px}.ctl .ic{padding:0;display:grid;place-items:center;background:var(--panel)}.ctl.aft{grid-template-columns:repeat(var(--n),minmax(0,1fr)) 46px}.ctl.aft button{font-size:15px}.lt{background:var(--panel)}.ctl .rd{background:var(--red);color:#fff}
+.res{flex:1;min-height:0;overflow:hidden;background:var(--panel);border-radius:18px;padding:10px 12px;font-size:16px;line-height:1.35;display:flex;flex-direction:column;justify-content:center}.res b{display:block;font-size:24px;line-height:1.12;letter-spacing:-.02em;margin-bottom:6px;overflow-wrap:anywhere}.res span{font-weight:600;color:var(--mut);font-size:14px}
+/* putting */
+.pt{flex:none;background:var(--panel);border-radius:18px;padding:8px 10px 10px}.pt p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;margin:0 2px 4px}.pt p b{font-size:16px}.pt div+p{margin-top:9px}
+.pr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}.pr .cl{height:clamp(44px,7dvh,64px);font-size:clamp(12px,3.2vw,17px);letter-spacing:-.02em}.pr .cl small{display:block;font-weight:500;font-size:12px;opacity:.8;margin-bottom:2px}
+.done{flex:1;min-height:0;overflow:auto;background:var(--panel);border-radius:22px;padding:14px 16px}
+.dc{width:46px;height:46px}.tray{position:absolute;left:0;right:0;top:38%;display:flex;justify-content:center;gap:8px;z-index:3;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(15,36,54,.4))}.spin .dc{animation:spin .28s linear infinite}.spin .dc+.dc{animation-delay:-.1s}@keyframes spin{50%{transform:rotate(16deg) translateY(-8px)}}
+.toast{position:fixed;left:50%;bottom:calc(98px + var(--bot));transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;font-size:15px;z-index:20;text-align:center;width:max-content;max-width:90vw}
+.bnr{position:fixed;left:0;right:0;top:30%;z-index:15;pointer-events:none;text-align:center;background:var(--org);color:var(--acc);padding:14px 12px;font-weight:800;font-size:clamp(30px,9vw,56px);line-height:1;letter-spacing:-.02em;box-shadow:0 10px 30px rgba(15,36,54,.35);animation:bnr 1.9s ease-in-out both}.bnr small{display:block;font-weight:600;font-size:17px;letter-spacing:0;margin-top:5px}.bnr.sad{background:#2a6fa8;color:#fff}.bnr.call{background:var(--red);color:#fff}
+@keyframes bnr{0%{transform:translateX(-105%) skewY(-3deg)}14%,80%{transform:skewY(-3deg)}100%{transform:translateX(105%) skewY(-3deg)}}
+.slam{position:fixed;inset:0;z-index:19;pointer-events:none;display:grid;place-content:center;text-align:center;background:var(--bg);animation:sl .25s both;transition:opacity .3s}.slam.out{opacity:0}.slam strong{font-weight:800;font-size:min(21vw,22vh);line-height:.9;letter-spacing:-.04em}.slam p{font-weight:700;font-size:clamp(20px,5vw,32px);margin-top:.5em}.slam svg{display:block;width:120px;height:120px;margin:0 auto 10px}.cf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:21}@keyframes sl{from{opacity:0;transform:scale(1.15)}}
+/* card, records, rules */
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}th{font-weight:600;font-size:13px;color:var(--mut)}tbody tr:last-child td{border-bottom:0}th:first-child,td:first-child{text-align:left}td:first-child{font-weight:600}
+.sc{table-layout:fixed;margin-bottom:8px}.sc th,.sc td{text-align:center;padding:4px 0;border:0;font-size:14px}.sc th:first-child,.sc td:first-child{width:23%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px}.sc thead th{background:var(--in);color:var(--ink)}.sc thead th:first-child{border-radius:8px 0 0 8px}.sc thead th:last-child{border-radius:0 8px 8px 0}.sc i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;font-weight:600}.sc .b1{border-radius:50%;background:var(--org);font-weight:800}.sc .b2{border-radius:50%;background:var(--red);color:#fff;font-weight:800}.sc .o1{border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--mut)}.sc .o2{border-radius:6px;background:#cfdde6}
+.log{list-style:none;padding:0;margin:0}.log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;font-size:15px;line-height:1.35}.log li:last-child{border:0}.log span:first-child{flex:none;width:58px;color:var(--mut)}
+.gl{display:grid;gap:8px}.gl button{display:flex;justify-content:space-between;gap:2px 10px;flex-wrap:wrap;text-align:left;background:var(--panel);font-weight:400}.gl span{color:var(--mut)}
+details{background:var(--panel);border-radius:18px;margin:8px 0;padding:0 16px}summary{cursor:pointer;font-weight:700;font-size:17px;min-height:52px;display:flex;align-items:center}details ul{margin:0 0 12px;padding-left:18px}details li{margin:6px 0}
+.lk{display:grid;gap:18px}.lk p{font-size:14px}.lkr>p{display:flex;justify-content:space-between;gap:10px}.lkr>p:first-child{font-size:16px}.lkr>p.lke{font-size:12px;color:var(--mut)}.lkbar{position:relative;height:8px;border-radius:8px;margin:10px 8px;background:var(--line)}.lkbar:before{content:'';position:absolute;left:50%;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--mut)}.lkbar i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink)}.lkx p+p{color:var(--mut);margin-top:4px}.lkl{list-style:none;margin:4px 0 0;padding:0}.lkl li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.lkl li:first-child{border:0}.lkl li span:last-child{white-space:nowrap;font-weight:700}
+.low{flex:none;display:grid;gap:4px}
+@media(max-height:720px) and (orientation:portrait){.play{gap:4px}.sb b{font-size:20px}.info{padding:4px 10px}.info b{font-size:25px}.ctl button,.ctl{min-height:46px}.grid{--c:clamp(23px,calc((100dvh - 430px)/9.5),30px)}.clubs{gap:3px}h1.st{display:none}.wrap{padding-top:calc(8px + var(--top))}.setup{padding:8px 16px 12px}.lbl{margin-top:7px}.crs{grid-template-columns:90px minmax(0,1fr);margin-top:9px}.crs canvas{height:90px;width:90px}.go{margin-top:11px;min-height:48px}}
+@media(min-width:600px){.clubs button{font-size:16px;padding:0 14px}.clubs b{font-size:19px}.info{padding:12px 18px}.info b{font-size:42px}.info small,.wind,.how{font-size:16px}.wind svg{width:44px;height:44px}.sb span{font-size:18px}.sb b{font-size:30px}.sb small{font-size:14px}.res b{font-size:32px}.res{font-size:19px;padding:16px 20px}}
+@media(min-width:640px) and (orientation:landscape){.on .wrap{max-width:1240px}.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px 12px;grid-template-areas:'m s' 'm i' 'm c' 'm k'}.play .sb{grid-area:s}.play .stage{display:contents}.play .map{grid-area:m}.play .side{grid-area:i}.play .low{grid-area:c}.play .ctl{grid-area:k}.play .done{grid-area:2/1/4/3}.play.hd .sb{grid-area:1/1/2/3}.play.hd .ctl{grid-area:4/1/5/3}.grid{--c:clamp(20px,calc((100dvh - 330px)/8.5),50px)}.clubs{grid-template-columns:repeat(4,1fr)}.cl{font-size:clamp(12px,1.7vw,19px)}}
+@media(max-height:500px) and (orientation:landscape){nav{padding:3px;bottom:calc(4px + var(--bot))}nav button{min-height:36px;flex-direction:row;justify-content:center;gap:5px}nav svg.i{width:18px;height:18px}.play{--h:calc(100dvh - 56px - var(--top) - var(--bot));gap:4px 8px}.sb small{display:none}.sb b{font-size:18px;grid-row:1}.sb div{padding:0 8px}.info{display:none}.clubs button{font-size:12px;padding:0 6px}.clubs b{font-size:13px}.ctl,.ctl button{min-height:38px}.ctl small,.how{display:none}.grid{--c:20px}.cl,.pr .cl{font-size:12px}.pr .cl small{margin:0}.pt{padding:4px 8px}.res{padding:3px 10px}.res b{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.bnr{animation:none}}
+@media(max-width:350px){.clubs button{font-size:11px;padding:0 5px;border-radius:8px}.clubs b{font-size:12.5px}.info small:not(.hn),.how{display:none}.info b{font-size:22px}.info i{font-size:.6em}.res b{font-size:19px}.res{font-size:14px}.cl{font-size:11.5px}.aim span{font-size:12px}.stage .card{font-size:12px!important;line-height:1.25!important;padding:8px 10px!important}.cus{gap:5px}.cus label{font-size:11px}.cus select{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="wrap"><main id="app"></main></div>
+<nav id="nav" aria-label="Sections"></nav>
+<div id="ovl"></div>
+<script src="../shared.js"></script>
+<script>
+{
+/* COURSES (sim.js reads this part and the rules straight from this file) */
+// Golf courses: every hole is laid out in yards, so the drawing and the rules use the same shapes.
+(function(R){
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hash=s=>[...s].reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619),2166136261)|0;
+const wave=r=>{const a=[r()*6.3,r()*6.3,r()*6.3],b=[1+r()*.6,2.1+r()*.9,3.7+r()];return x=>(Math.sin(x*b[0]+a[0])*.5+Math.sin(x*b[1]+a[1])*.32+Math.sin(x*b[2]+a[2])*.18)};
+// tr = trees each side, wa = chance of water, sa = bunkers, look = colours
+const BI={
+Parkland:{names:['Oakmere','Willow Bend','Thornfield'],tr:.85,wa:.45,sa:1,tree:'leaf',c:{ro:'#5cab4c',rd:'#4a963e',cut:'#4c9140',fa:'#9bd65c',fb:'#79b545',gr:'#bfe07f',sa:'#f3ead0',wa:'#3f86b8',wb:'#2f6d9b',pa:'#d8d4c8',t:['#2f6b2b','#3c7d32','#255a25','#4a8a38']}},
+Links:{names:['Gull Point','Saltmarsh','Harrow Dunes'],tr:0,wa:.5,sa:2,tree:'tuft',coast:1,c:{ro:'#c9c26e',rd:'#b3ab58',cut:'#8fa356',fa:'#93bb5c',fb:'#87af52',gr:'#bcd986',sa:'#efe3bd',wa:'#3b7fa6',wb:'#2c668a',pa:'#ddd3b6',t:['#8c8a42','#a39a4f','#777838','#b9ad62']}},
+Desert:{names:['Red Mesa','Saguaro','Dry River'],tr:.4,wa:.12,sa:1.5,tree:'cactus',c:{ro:'#eec084',rd:'#dda866',cut:'#9fae5c',fa:'#7fb84c',fb:'#73ac43',gr:'#b5dc7a',sa:'#f6e6c0',wa:'#3f92b0',wb:'#2f7a96',pa:'#efe0c4',t:['#5b7f45','#6b8f4d','#4c6e3b','#8a9a58']}},
+Tropics:{names:['Coral Bay','Palm Atoll','Blue Lagoon'],tr:.6,wa:.85,sa:1.3,tree:'palm',coast:1,c:{ro:'#58b957',rd:'#44a14a',cut:'#5cab50',fa:'#8bd05c',fb:'#7fc552',gr:'#c6ec8e',sa:'#fbf0cf',wa:'#24a6bd',wb:'#1788a4',pa:'#f0e3c2',t:['#2e8a43','#3c9d4a','#247538','#58ad4f']}},
+Mountain:{names:['Eagle Ridge','Summit Pines','Granite Falls'],tr:.95,wa:.35,sa:.7,tree:'pine',c:{ro:'#6a9c62',rd:'#558650',cut:'#5b8651',fa:'#a2d272',fb:'#79ab57',gr:'#b9db8c',sa:'#ebe5d6',wa:'#4a8fb0',wb:'#377691',pa:'#c9c7bf',t:['#23503a','#2d5f43','#1b4231','#38694a']}},
+Winter:{names:['Frostpine','Silver Lake','Icicle Run'],tr:.85,wa:.5,sa:.8,tree:'snow',c:{ro:'#e6eef2',rd:'#cfdde5',cut:'#cfe0d6',fa:'#a5c9a0',fb:'#99bf95',gr:'#d3ebc4',sa:'#d9cda8',wa:'#a9d6e8',wb:'#86bdd4',pa:'#b9bec4',t:['#3b6a58','#4a7a66','#2f5a4b','#5a8a75']}},
+Autumn:{names:['Maple Hollow','Amber Woods','Harvest Glen'],tr:.95,wa:.35,sa:.9,tree:'leaf',c:{ro:'#b3a848',rd:'#9b8f3a',cut:'#8d923f',fa:'#a4bd50',fb:'#98b147',gr:'#cfdf86',sa:'#f0e4c6',wa:'#4a7f9c',wb:'#386a86',pa:'#d9cdb6',t:['#c9562a','#e08a2c','#b03a26','#d9a733']}},
+Canyon:{names:['Split Rock','Copper Gorge','Echo Cliffs'],tr:.3,wa:.6,sa:1,tree:'scrub',chasm:1,c:{ro:'#e08f58',rd:'#ad653a',cut:'#a59a52',fa:'#88b24f',fb:'#7ca646',gr:'#bfdc80',sa:'#f2dcb2',wa:'#5b2f22',wb:'#40201a',pa:'#e6c9a4',t:['#6b7a3c','#7d8a46','#596a33','#93924f']}},
+Swamp:{names:['Gator Creek','Cypress Bog','Misty Bayou'],tr:.8,wa:.8,sa:.5,tree:'leaf',c:{ro:'#7b9a4d',rd:'#66843f',cut:'#667d43',fa:'#aed05e',fb:'#81a046',gr:'#bdd47e',sa:'#ddd0a6',wa:'#5b8f78',wb:'#395242',pa:'#bcae8c',t:['#3f5a35','#4f6b3b','#324a2c','#64784a']}},
+Volcano:{names:['Ember Peak','Ashfall','Magma Falls'],tr:.25,wa:.7,sa:.9,tree:'rock',lava:1,c:{ro:'#6a5f69',rd:'#554b55',cut:'#5f6a45',fa:'#7da84a',fb:'#719c42',gr:'#b7d878',sa:'#26232a',wa:'#ee6a24',wb:'#c8401a',pa:'#8d8588',t:['#2c272d','#5b5257','#3a3338','#6b6065']}},
+Jungle:{names:['Vine Temple','Tiger River','Emerald Gorge'],tr:1,wa:.55,sa:.6,tree:'palm',c:{ro:'#36904f',rd:'#2a7a42',cut:'#3a814a',fa:'#7cc451',fb:'#70b848',gr:'#b9e47d',sa:'#ecd9a8',wa:'#2f8f8a',wb:'#227572',pa:'#c7b287',t:['#1d5a33','#27703c','#154828','#3d8a42']}},
+Moon:{names:['Tranquility','Crater Bay','Dark Side'],tr:.15,wa:.3,sa:2,tree:'rock',fly:1.4,c:{ro:'#b9bcc8',rd:'#a3a6b4',cut:'#aeb0b7',fa:'#cfd2d9',fb:'#c3c6ce',gr:'#eef1f6',sa:'#6f727b',wa:'#23252e',wb:'#14151b',pa:'#b9bbc2',t:['#7b7e87','#8d9099','#6a6d76','#a2a5ad']}}};
+const PARS=[4,5,4,3,4,4,3,5,4,4,4,3,5,4,4,3,4,5];
+const inBlob=(b,x,y,g=0)=>{const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),s=Math.sin(b.a),u=(dx*c+dy*s)/(b.rx+g),v=(-dx*s+dy*c)/(b.ry+g),q=Math.hypot(u,v);return q<edge(b,Math.atan2(v,u))};
+const edge=(b,t)=>1+b.w*(Math.sin(t*2+b.p)*.55+Math.sin(t*3+b.q)*.45);
+function hole(biome,k,i){const B=BI[biome],r=rng(hash(biome+k)+i*7919),par=PARS[(i+k*5)%18],fly=B.fly||1;
+  const len=Math.round((par===3?130+r()*75:par===4?325+r()*115+k*8:480+r()*75+k*8)*fly/5)*5,sg=r()<.5?-1:1,bend=par===3?0:sg*(r()<.3?4+r()*12:22+r()*(par===4?34:42)),s2=par===5?(r()-.5)*70:0;
+  const cx=y=>{const t=Math.max(0,Math.min(1,y/len));return bend*Math.sin(t*Math.PI)+s2*Math.sin(t*2*Math.PI)},w1=wave(r),w2=wave(r),w3=wave(r),w4=wave(r);
+  let h;const f0=par===3?len-26:Math.min(150,len*.36),f1=len-(r()<.25&&par>3?34:12),fw=(y,s)=>{if(y<f0||y>f1||h.band&&par>3&&h.band[0]>f0&&(y>h.band[0]-11&&y<h.band[1]+10||y>h.band[1]&&f1-h.band[1]<=24)||par===3&&(h.band||h.island))return 0;const e=Math.min(1,Math.sqrt(Math.max(0,Math.min(y-f0,f1+4-y))/16));return((par===3?10:16)+(s<0?w1:w2)(y/42)*(par===3?2:7))*e};
+  const isl=(y,s)=>{const e=Math.min(1,Math.sqrt(Math.max(0,Math.min(y+34,len+44-y))/46));return(50+(s<0?w3:w4)(y/70)*11)*e};
+  h={biome,k,i,par,len,fly,cx,fw,isl,f0,f1,name:B.names[k]};
+  const blob=(x,y,rx,ry,a=0,w=.2)=>({x,y,rx,ry,a,w,p:r()*6.3,q:r()*6.3});
+  const gx=cx(len);h.green=blob(gx,len,13+r()*4,15+r()*4,r()*3,.14);h.pin=[gx+(r()-.5)*8,len+(r()-.5)*8];
+  h.water=[];h.band=null;const sl=(r()-.5)*.5,bw=wave(r),bv=wave(r);h.bank=(x,s)=>{const m=(h.band[0]+h.band[1])/2,d=(h.band[1]-h.band[0])/2,u=x-cx(m);return m+u*sl*(par===3?.3:1)+bw(u/26)*3.5+s*d*(1+bv(u/22+s)*.3)};h.inBand=(x,y,g=0)=>!!h.band&&y>h.bank(x,-1)-g&&y<h.bank(x,1)+g;const wet=r()<B.wa,kind=r();
+  if(wet){if(par===3){if(kind<.45)h.band=[len*.4,len-34,1];else if(kind<.7)h.water.push(blob(gx,len,52,46,0,.12)),h.island=1;else{const s=r()<.5?-1:1;h.water.push(blob(gx+s*31,len-18,15,38,0,.2))}}
+    else if(kind<.38){const y=r()<.55?len-48-r()*8:f0*.6,d=r()<.5?8:13;h.band=[y-d,y+d,0]}
+    else if(kind<.75&&B.coast){h.sea=r()<.5?-1:1}
+    else{const s=r()<.5?-1:1,y=f0+(len-f0)*(.3+r()*.45);h.water.push(blob(cx(y)+s*(33+r()*3),y,13+r()*3,45+r()*25,0,.18));if(r()<.35){const y2=len-30;h.water.push(blob(cx(y2)-s*32,y2,12,26,0,.2))}}}
+  const free=(x,y,g)=>!h.water.some(b=>inBlob(b,x,y,g))&&!h.inBand(x,y,g);
+  h.sand=[];const n=Math.round((1+r()*1.6)*B.sa*.9)+1;for(let q=0;q<n;q++){const a=(q*2.3+r()*1.2)+3.6,x=gx+Math.cos(a)*(23+r()*2),y=len+Math.sin(a)*(23+r()*3);if(h.island?inBlob({...h.green,rx:h.green.rx+9,ry:h.green.ry+9},x,y):free(x,y,4))h.sand.push(blob(x,y,4+r()*2.5,6+r()*3.5,a,.28))}
+  if(par>3)for(let q=0;q<Math.round(r()*2.4*B.sa);q++){const s=r()<.5?-1:1,y=par===4?225*fly+r()*50:220*fly+r()*(len-300*fly),x=cx(y)+s*(17+r()*4);if(free(x,y,5)&&y<len-40)h.sand.push(blob(x,y,4+r()*3,7+r()*6,(r()-.5)*.8,.3))}
+  h.trees=[];const T=B.tree,tr=T==='tuft'||T==='cactus'||T==='scrub'||T==='rock'?T:0;for(const s of [-1,1]){if(h.sea===s)continue;const wv=wave(r);for(let y=-28;y<len+40;y+=tr?10:8.5)for(let c=0;c<2;c++){if(tr?r()>.22+B.tr*.3:wv(y/45)*.5+.5>B.tr*1.12-(y>len-25?.1:0))continue;
+      const inn=31+w1(y/60+2)*5+(y<40?-7:0),x=cx(y)+s*(inn+2+c*12+r()*7),q={x,y:y+(r()-.5)*5,r:tr?3.2+r()*2.6:6+r()*3,v:r()*4|0,z:r()};if(Math.abs(x-cx(q.y))>isl(q.y,s)+3)continue;if(!free(x,q.y,2)||h.sand.some(b=>inBlob(b,x,q.y,4))||inBlob(h.green,x,q.y,9))continue;h.trees.push(q)}}
+  h.trees.sort((a,b)=>b.y-a.y);h.path=(r()<.5?-1:1)*(h.sea?-h.sea:1)*(h.sea?Math.sign(h.sea)*Math.sign(1)*1:1);if(h.sea)h.path=-h.sea;h.pw=wave(r);h.seed=hash(biome+k)+i*31;
+  h.lie=(x,y)=>{if(inBlob(h.green,x,y))return'G';if(h.sand.some(b=>inBlob(b,x,y)))return'S';const d=x-cx(y),s=d<0?-1:1;
+    if(h.island&&inBlob({...h.green,rx:h.green.rx+9,ry:h.green.ry+9},x,y))return'R';if(h.water.some(b=>inBlob(b,x,y))||h.inBand(x,y))return'W';
+    if(h.sea===s&&Math.abs(d)>27+w3(y/40)*3)return'W';if(Math.abs(d)<=fw(y,s))return'F';if(h.trees.some(t=>t.r>=6&&Math.hypot(t.x-x,t.y-y)<t.r))return'X';return Math.abs(d)>isl(y,s)?(B.chasm||B.lava?'W':'X'):'R'};
+  return h}
+/* ---------- drawing: flat cartoon shapes with a dark outline ---------- */
+const mix=(a,b,t)=>{const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=p(a),Q=p(b);return'#'+A.map((v,i)=>Math.round(v+(Q[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+// o.view: [from, to] in yards up the hole, so the picture can zoom in as the ball gets closer.
+function draw(ctx,h,W,H,o={}){const B=BI[h.biome],c=B.c,[y0,y1]=o.view||[-24,h.len+44],pad=o.pad||0,ink=mix(c.rd,'#0d1c22',.72);let xs=1e9,xe=-1e9;for(let y=Math.max(0,y0);y<=Math.min(h.len,y1);y+=6){xs=Math.min(xs,h.cx(y)-(o.side||44));xe=Math.max(xe,h.cx(y)+(o.side||44))}
+  const s=Math.min(W/(xe-xs),(H-pad*2)/(y1-y0)),ox=W/2-(xs+xe)/2*s,oy=H/2+(y0+y1)/2*s,P=(x,y)=>[ox+x*s,oy-y*s];h.P=P;h.s=s;h.Q=(X,Y)=>[(X-ox)/s,(oy-Y)/s];
+  const lw=Math.max(1,Math.min(2.4,s*1.3))*(o.lw||1),lo=y0-60,hi=y1+60;
+  const path=q=>{ctx.beginPath();const p=q.map(v=>P(...v)),n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];ctx.moveTo(...m(p[n-1],p[0]));for(let i=0;i<n;i++)ctx.quadraticCurveTo(...p[i],...m(p[i],p[(i+1)%n]));ctx.closePath()};
+  const strip=(f,a,b,st,g=0)=>{const L=[],Q=[];for(let y=a;y<=b;y+=st){L.push([h.cx(y)-Math.max(0,f(y,-1)+g),y]);Q.unshift([h.cx(y)+Math.max(0,f(y,1)+g),y])}return[...L,...Q]};
+  const bp=(b,g=0,n=20)=>[...Array(n).keys()].map(i=>{const t=i/n*6.283,e=edge(b,t),u=Math.cos(t)*e*(b.rx+g),v=Math.sin(t)*e*(b.ry+g),C=Math.cos(b.a),S=Math.sin(b.a);return[b.x+u*C-v*S,b.y+u*S+v*C]});
+  const fill=(q,f,st,w)=>{path(q);if(st){ctx.strokeStyle=st;ctx.lineWidth=(w||1)*lw*2;ctx.stroke()}ctx.fillStyle=f;ctx.fill()};
+  ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+  const drop=B.chasm||B.lava;ctx.fillStyle=drop?c.wa:c.rd;ctx.fillRect(0,0,W,H);
+  fill(strip(h.isl,-34,h.len+44,8),c.ro,drop?ink:mix(c.rd,c.ro,.4));
+  const r=rng(h.seed);
+  if(h.biome==='Moon')for(let i=0;i<h.len/16;i++){const y=r()*h.len,p=P(h.cx(y)+(r()-.5)*96,y),q=(2+r()*5)*s;ctx.fillStyle=c.rd;ctx.beginPath();ctx.ellipse(p[0],p[1],q,q*.8,0,0,6.3);ctx.fill()}
+  else for(let i=0;i<h.len/5;i++){const y=lo+r()*(hi-lo),x=h.cx(y)+(r()-.5)*110;if(h.lie(x,y)!=='R')continue;const p=P(x,y),q=1.7*s;ctx.strokeStyle=c.rd;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(p[0]-q,p[1]-q);ctx.lineTo(p[0],p[1]);ctx.lineTo(p[0]+q,p[1]-q);ctx.stroke()}
+  const wet=q=>{fill(q,c.wa,ink);ctx.save();ctx.clip();ctx.strokeStyle=B.lava?'#ffd05a':B.chasm?mix(c.wa,'#ffffff',.18):h.biome==='Moon'?'#5b5e6b':mix(c.wa,'#ffffff',.55);ctx.lineWidth=lw*1.1;
+    const X=q.map(a=>P(...a)[0]),Y=q.map(a=>P(...a)[1]),bx=Math.max(0,Math.min(...X)),by=Math.max(0,Math.min(...Y)),bw=Math.min(W,Math.max(...X))-bx,bh=Math.min(H,Math.max(...Y))-by,g=Math.max(11*s,9);if(bw>0&&bh>0)for(let y=by+g*.6,k=0;y<by+bh;y+=g,k++)for(let x=bx+(k%2?g*1.4:g*.3);x<bx+bw;x+=g*2.6){const l=g*.32;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+l*.5,y-l*.7,x+l,y);ctx.quadraticCurveTo(x+l*1.5,y+l*.7,x+l*2,y);ctx.stroke()}ctx.restore()};
+  if(h.sea){const E=[];for(let y=-40;y<=h.len+50;y+=8){let d=27;while(d<44&&h.lie(h.cx(y)+h.sea*d,y)!=='W')d+=.5;E.push([h.cx(y)+h.sea*d,y])}const far=[[h.cx(h.len)+h.sea*400,h.len+300],[h.cx(0)+h.sea*400,-300]],q=[[E[0][0],-300],...E,[E[E.length-1][0],h.len+300],...far];fill(q.map(([x,y])=>[x-h.sea*3.5,y]),c.sa,ink);wet(q)}
+  if(h.band){const a=[],b=[];for(let u=-150;u<=150;u+=8){const x=u+h.cx(h.band[0]);a.push([x,h.bank(x,-1)]);b.unshift([x,h.bank(x,1)])}wet([...a,...b])}
+  h.water.forEach(b=>wet(bp(b)));if(h.island)fill(bp({...h.green,rx:h.green.rx+9,ry:h.green.ry+9}),c.cut,ink);
+  // fairway: two flat greens in bands, like a mown lawn in a cartoon
+  const cut=(a,b)=>{const F=strip(h.fw,a,b,5);fill(F,c.fa,ink,.8);ctx.save();path(F);ctx.clip();ctx.fillStyle=mix(c.fa,'#ffffff',.17);for(let y=Math.floor(a/24)*24;y<b;y+=24){const p=P(0,y+12);ctx.fillRect(0,p[1],W,12*s)}ctx.restore()};
+  if(h.par>3||!h.island){if(h.band&&h.band[0]>h.f0+12&&h.band[1]<h.f1){cut(h.f0,h.band[0]-11);if(h.f1-h.band[1]>24)cut(h.band[1]+10,h.f1)}else if(!(h.par===3&&h.band))cut(h.f0,h.f1)}
+  {const p=P(h.cx(0),0),a=11*s,b=13*s;ctx.beginPath();ctx.roundRect(p[0]-a/2,p[1]-b/2,a,b,2.5*s);ctx.strokeStyle=ink;ctx.lineWidth=lw*1.6;ctx.stroke();ctx.fillStyle=c.fa;ctx.fill()}
+  for(const b of h.sand){fill(bp(b),c.sa,ink,.8);const p=P(b.x,b.y);ctx.fillStyle=B.lava||h.biome==='Moon'?mix(c.sa,'#ffffff',.3):mix(c.sa,'#8a6a30',.35);for(const [x,y] of [[-.35,.1],[.1,-.35],[.35,.25]]){ctx.beginPath();ctx.arc(p[0]+x*b.rx*s,p[1]+y*b.ry*s,Math.max(.6,.6*s),0,6.3);ctx.fill()}}
+  fill(bp(h.green,3.5),c.fa,ink);fill(bp(h.green),mix(c.gr,'#ffffff',.12),mix(c.fa,ink,.25),.6);
+  for(const t of h.trees){if(t.y<y0-12||t.y>y1+12)continue;const p=P(t.x,t.y);tree(ctx,B.tree,p[0],p[1],t.r*s,c.t[t.v%c.t.length],ink,lw,t.z)}
+  if(!o.noflag)flag(ctx,...P(...h.pin),Math.max(o.flag||1,Math.min(1.7,s*.9)));ctx.restore()}
+// Close up on the green for putting: the ball starts straight below the flag.
+function green(ctx,h,W,H,ft){const c=BI[h.biome].c,ink=mix(c.rd,'#0d1c22',.72),k=Math.min(H*.52/(ft/3),H*.16/3.4),y0=H*.3;h.s=k;h.P=(x,y)=>[W/2+(x-h.pin[0])*k,y0+(h.pin[1]-y)*k];
+  const egg=(g,f,st)=>{ctx.beginPath();ctx.ellipse(W*.5,H*.53,W*.47+g,H*.46+g,.12,0,6.3);if(st){ctx.strokeStyle=st;ctx.lineWidth=5;ctx.stroke()}ctx.fillStyle=f;ctx.fill()},g=mix(c.gr,'#ffffff',.12);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();ctx.fillStyle=c.ro;ctx.fillRect(0,0,W,H);egg(13,c.fa,ink);egg(0,g,mix(c.fa,ink,.25));ctx.save();ctx.beginPath();ctx.ellipse(W*.5,H*.53,W*.47,H*.46,.12,0,6.3);ctx.clip();ctx.fillStyle=mix(g,'#ffffff',.22);for(let y=0;y<H;y+=44)ctx.fillRect(0,y,W,22);ctx.restore();
+  const p=h.P(...h.pin),b=[W/2,p[1]+ft/3*k];ctx.setLineDash([3,9]);ctx.lineCap='round';ctx.strokeStyle=ink;ctx.globalAlpha=.55;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...b);ctx.lineTo(p[0],p[1]+8);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle='#17324a';ctx.beginPath();ctx.ellipse(p[0],p[1],10,6.5,0,0,6.3);ctx.fill();flag(ctx,p[0],p[1],2.4);ctx.restore()}
+function flag(ctx,x,y,u){ctx.save();ctx.lineJoin=ctx.lineCap='round';ctx.fillStyle='#17324a';ctx.beginPath();ctx.ellipse(x,y,2.6*u,1.7*u,0,0,6.3);ctx.fill();ctx.strokeStyle='#17324a';ctx.lineWidth=1.7*u;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-19*u);ctx.stroke();ctx.fillStyle='#ef4136';ctx.lineWidth=1.2*u;ctx.beginPath();ctx.moveTo(x,y-19*u);ctx.lineTo(x+12*u,y-14.500*u);ctx.lineTo(x,y-10*u);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function tree(c,k,x,y,q,a,ink,lw,z){const hi=mix(a,'#ffffff',.24),dot=(X,Y,R,f)=>{c.fillStyle=f;c.beginPath();c.arc(X,Y,R,0,6.3);c.fill()},shape=(n,f)=>{c.beginPath();for(let i=0;i<n;i++)c.lineTo(...f(i/n*6.283,i));c.closePath();c.strokeStyle=ink;c.lineWidth=lw*1.8;c.stroke();c.fillStyle=a;c.fill()};
+  if(k==='tuft'){c.strokeStyle=ink;for(const [w,s] of [[q*.62,ink],[q*.32,hi]]){c.lineWidth=w;c.strokeStyle=s;c.beginPath();for(const d of [-.7,0,.7]){c.moveTo(x,y+q*.5);c.lineTo(x+d*q,y-q*(d?.45:.8))}c.stroke()}return}
+  if(k==='cactus'){for(const [w,s] of [[q*.5+lw*1.8,ink],[q*.5,a]]){c.strokeStyle=s;c.lineWidth=w;c.beginPath();c.moveTo(x,y+q);c.lineTo(x,y-q*1.1);c.moveTo(x,y+q*.3);c.lineTo(x+q*.85,y+q*.2);c.lineTo(x+q*.85,y-q*.5);c.moveTo(x,y+q*.6);c.lineTo(x-q*.8,y+q*.4);c.lineTo(x-q*.8,y-q*.1);c.stroke()}return}
+  if(k==='rock'){shape(6,(t,i)=>[x+Math.cos(t+z)*q*(i%2?1:.82),y+Math.sin(t+z)*q*.8*(i%2?1:.86)]);dot(x-q*.25,y-q*.25,q*.26,hi);return}
+  if(k==='palm'){shape(14,(t,i)=>[x+Math.cos(t+z*6)*q*(i%2?.5:1.18),y+Math.sin(t+z*6)*q*(i%2?.5:1.18)]);dot(x,y,q*.26,hi);return}
+  if(k==='pine'||k==='snow'){const T=(g,Y,f)=>{c.beginPath();c.moveTo(x,y-q*1.35+Y);c.lineTo(x+q*g,y+q*.75+Y*.3);c.lineTo(x-q*g,y+q*.75+Y*.3);c.closePath();if(f===a){c.strokeStyle=ink;c.lineWidth=lw*1.8;c.stroke()}c.fillStyle=f;c.fill()};T(.95,0,a);c.fillStyle=k==='snow'?'#ffffff':hi;c.beginPath();c.moveTo(x,y-q*1.35);c.lineTo(x+q*.42,y-q*.42);c.lineTo(x+q*.12,y-q*.62);c.lineTo(x-q*.1,y-q*.38);c.lineTo(x-q*.42,y-q*.42);c.closePath();c.fill();return}
+  // a round, bubbly crown
+  c.fillStyle=ink;for(const g of [1,0]){c.fillStyle=g?ink:a;for(let i=0;i<5;i++){const t=i/5*6.283+z*6;c.beginPath();c.arc(x+Math.cos(t)*q*.45,y+Math.sin(t)*q*.45,q*.58+g*lw*.9,0,6.3);c.fill()}}dot(x-q*.25,y-q*.3,q*.27,hi)}
+R.Golf={BI,hole,draw,green,flag,tree,inBlob,PARS,rng,mix};if(typeof module!=='undefined')module.exports=R.Golf})(typeof window!=='undefined'?window:globalThis);
+/* END-COURSES */
+const APPV='1 (Dec 27)',ls=DICE,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let H=[];
+/* RULES */
+/* ---------- the rules ---------- */
+// White die: the row. Black: one die (columns 1-6) or the total of two (columns 2-12).
+// The number is how many yards you miss by. S short, F far, L left, R right. 0 is perfect, IN goes in the hole, '' is a custom square.
+const BOARD=['0 10S 15L 5S 5F 20S 0 30R 0 20F 40R *','15S 5R 10S 20R 10F 5S 30R 0 40R 0 30F 0','5S 20S 0 15S 10R 5L 0 15F 0 30L 0 IN','10S 10L 20S 10S 15R * 30F 0 20R 0 0 30F','10L 10F 5S 15S 5R 10S 40L 30R 0 * 30R 0','15R 0 10R 5L 20L 15S 0 20R 0 0 0 40R'].map(r=>r.split(' '));
+const CUSTOM=[[0,11],[3,5],[4,9]],DEFC=['IN','5S','0'];
+const boardOf=c=>BOARD.map((r,i)=>r.map((v,j)=>v==='*'?c[CUSTOM.findIndex(q=>q[0]===i&&q[1]===j)]:v));
+const off=v=>{if(v==='IN'||v==='0')return{f:0,l:0,in:v==='IN',ok:1};const n=parseInt(v),k=v.slice(-1);return{f:k==='F'?n:k==='S'?-n:0,l:k==='R'?n:k==='L'?-n:0}};
+const CLUBS=[['Driver',270],['3 wood',240],['Hybrid',215],['5 iron',190],['6 iron',175],['7 iron',160],['8 iron',145],['9 iron',130],['P wedge',115],['G wedge',95],['S wedge',75],['L wedge',55]];
+const FIRST={T:0,F:1,R:2,S:5,X:7},LOSE={T:0,F:0,R:10,S:15,X:20}; // longest club allowed, and yards lost, by where the ball is
+const missOf=c=>c===0?2:c>=8?.5:1; // the driver misses by double, the wedges by half
+const CHIP=45,HOLED=5,MAXS=10;
+const reach=(h,l,c)=>Math.round((CLUBS[c][1]-LOSE[l])*h.fly);
+const toPin=(h,b)=>Math.hypot(h.pin[0]-b.x,h.pin[1]-b.y);
+const isChip=(h,b)=>b.l!=='G'&&toPin(h,b)<=CHIP;
+// Which way "straight" is: at the flag when it's in range, else along the fairway.
+function line(h,b,c){const dx=h.pin[0]-b.x,dy=h.pin[1]-b.y,d=Math.hypot(dx,dy);if(d<=c+30)return[dx/d,dy/d];for(let Y=b.y+c;Y>b.y;Y-=3){const X=h.cx(Y),q=Math.hypot(X-b.x,Y-b.y);if(q<=c)return[(X-b.x)/q,(Y-b.y)/q]}return[dx/d,dy/d]}
+// Where a shot would land with no wind and no miss.
+function spot(h,b,c,aim){const n=reach(h,b.l,c),[ux,uy]=line(h,b,n);return[b.x+ux*n+uy*aim,b.y+uy*n-ux*aim]}
+// One full shot: o is the miss from the board, w the wind [along, across] in yards.
+function hit(h,b,c,aim,o,w){const n=reach(h,b.l,c),[ux,uy]=line(h,b,n),k=missOf(c),d=toPin(h,b),D=n+w[0],A=aim+w[1];
+  if(o.ok&&Math.abs(D-d)<=12&&Math.abs(A)<=2&&d<=n+30)return o.in?{in:1}:{l:'G',ft:HOLED,x:h.pin[0]+uy*1.7,y:h.pin[1]-ux*1.7};
+  const t=D+o.f*k,s=A+o.l*k;let x=b.x+ux*t+uy*s,y=b.y+uy*t-ux*s,l=h.lie(x,y),pen=0;const wx=x,wy=y;
+  if(l==='W'){pen=1;let q=t;while(q>0&&l==='W'){q-=3;x=b.x+ux*q+uy*s*q/t;y=b.y+uy*q-ux*s*q/t;l=h.lie(x,y)}if(q<=0){x=b.x;y=b.y;l=b.l==='T'?'T':'R'}else if(l!=='S')l='R'}
+  const g=Math.hypot(h.pin[0]-x,h.pin[1]-y);return{x,y,l,pen,...(pen?{wx,wy}:{}),...(l==='G'?{ft:Math.max(2,Math.round(g*3))}:{})}}
+// Close to the green the same board counts feet. Sand doubles it.
+const chipFt=(o,l)=>o.ok?2:(Math.abs(o.f)+Math.abs(o.l))*(l==='S'?2:1);
+// Putts by feet: [bold needs, bold runs past on or under, safe needs (7: can't go in)].
+const PT=f=>f<=9?[5,4,3]:f<=20?[8,5,6]:f<=40?[9,6,7]:[11,6,7],TAP=3,PAST=10;
+const P2=n=>n<2||n>12?0:(6-Math.abs(7-n))/36;
+const puttOut=(f,bold,n)=>{const p=PT(f);return n>=(bold?p[0]:p[2])?0:bold&&n<=p[1]?PAST:TAP}; // feet left, 0 is in
+const puttDist=(f,bold)=>bold?[2,3,4,5,6,7,8,9,10,11,12].map(n=>[puttOut(f,1,n),P2(n)]):[1,2,3,4,5,6].map(n=>[puttOut(f,0,n),1/6]);
+/* ---------- how good a spot is: strokes left, for the computer and the luck meter ---------- */
+const PV={3:1};{let a=1.8;for(let i=0;i<40;i++){PV[10]=a;a=Math.min(...[0,1].map(b=>1+puttDist(10,b).reduce((s,[f,p])=>s+p*(f?PV[f]:0),0)))}}
+const puttE=(f,bold)=>f<=TAP?1:1+puttDist(f,bold).reduce((s,[g,p])=>s+p*(g?PV[g]:0),0),puttV=f=>f<=TAP?1:Math.min(puttE(f,0),puttE(f,1));
+const outs=(B,two)=>{const m=new Map();for(const r of B)for(let c=0;c<12;c++){const p=(two?P2(c+1):c<6?1/6:0)/6;if(p)m.set(r[c],(m.get(r[c])||0)+p)}return[...m].map(([v,p])=>[off(v),p,v])};
+function table(B){const O=[outs(B,0),outs(B,1)],N=130,V={};for(const l of 'TFRSX')V[l]=Float64Array.from({length:N+1},(_,i)=>2.3+i*5/190);
+  const at=(l,d)=>{const q=Math.min(N-.001,Math.max(1,d/5)),i=q|0;return V[l][i]+(V[l][i+1]-V[l][i])*(q-i)},chip=l=>Math.min(...O.map(D=>D.reduce((a,[o,p])=>a+p*(o.in?0:puttV(chipFt(o,l))),1)));
+  for(let k=0;k<12;k++)for(let i=1;i<=N;i++)for(const l of 'FRSX'){const d=i*5;if(d<=CHIP){V[l][i]=chip(l);continue}let b=9;for(let c=FIRST[l];c<12;c++){const y=CLUBS[c][1]-LOSE[l],m=missOf(c);if(y>d+45)continue;for(const D of O){let e=1;for(const [o,p] of D){if(o.ok&&Math.abs(y-d)<=12){e+=o.in?0:p*puttV(HOLED);continue}const a=d-y-o.f*m,s=Math.abs(o.l*m),g=Math.hypot(a,s);e+=p*(g<=14?puttV(g*3):at(s>38?'X':s>16||a<0?'R':'F',g)+(s>30?.12:0))}if(e<b)b=e}}V[l][i]=b}
+  for(let i=0;i<=N;i++)V.T[i]=V.F[i];
+  return{O,left:(h,r)=>r.in?0:(r.pen||0)+(r.l==='G'?puttV(r.ft):at(r.l,toPin(h,r)/(h.fly>1?1.25:1)))}}
+// The best shot from here: [strokes, club, aim, two dice].
+function plan(T,h,b,w,o={}){let q=[99,11,0,0];const d=toPin(h,b);for(let c=FIRST[b.l];c<12;c++){const n=reach(h,b.l,c);if(n>d+50&&c<11)continue;for(const a of o.aims||[0,-10,10,-20,20,-30,30]){const M=new Map();for(const t of o.dice||[0,1]){let e=1;for(const [f,p,v] of T.O[t]){let z=M.get(v);if(z==null)M.set(v,z=T.left(h,hit(h,b,c,a,f,w)));e+=p*z}if(e<q[0]-1e-9)q=[e,c,a,t]}}}return q}
+const chipE=(T,b,t)=>T.O[t].reduce((a,[o,p])=>a+p*(o.in?0:puttV(chipFt(o,b.l))),1);
+const WINDS=[[0,0],[10,0],[-10,0],[0,10],[0,-10],[20,0],[-20,0],[0,20],[0,-20]]; // with, against, to the right, to the left
+/* END-RULES */
+/* ---------- luck: the same meter as the other games ---------- */
+const Luck=(()=>{
+  const ONE=[1,2,3,4,5,6].map(c=>[c,1/6]),TWO=[2,3,4,5,6,7,8,9,10,11,12].map(c=>[c,(6-Math.abs(7-c))/36]),RARE=1/75;
+  const get=S=>S.lu||(S.lu={a:S.names.map(()=>({n:0,s:0,v:0})),c:S.names.map(()=>({})),r:[],p:0,m:''});
+  // How often this side rolls two dice, from how many rolls came up 7 or higher (q). Most people nearly always roll one, or nearly always two.
+  const rate=(q,pr)=>{let a=0,z=0;for(let i=0;i<21;i++){const w=i/20,b=w*21/36,x=(i%20?1:10)*Math.exp((q[1]+2*pr*21/36)*Math.log(b+1e-4)+(q[0]-q[1]+2*(1-pr*21/36))*Math.log(1-b)-(q[0]?q[1]*Math.log(Math.max(q[1]/q[0],1e-4))+(q[0]-q[1])*Math.log(Math.max(1-q[1]/q[0],1e-4)):0));a+=w*x;z+=x}return z?a/z:pr};
+  const blend=two=>[...ONE.map(([j,p])=>[j,p*(1-two)]),...TWO.map(([j,p])=>[j,p*two])];
+  // Start from the dice habits each name showed in their last game here.
+  const seed=S=>S.names.map(n=>{const k=String(n).trim().toLowerCase(),g=H.filter(g=>g.lu&&g.lu.h&&g.names.some(x=>x.trim().toLowerCase()===k)).sort((a,b)=>b.at-a.at)[0],h=g&&g.lu.h[g.names.findIndex(x=>x.trim().toLowerCase()===k)],o={};
+    for(const i in h||{}){const f=Math.min(1,60/(h[i][0]||1));o[i]=h[i].map(x=>x*f)}return o});
+  const habit=(h,N)=>{const o={};for(const i of ['g'])if(h&&Array.isArray(h[i]))o[i]=[0,1].map(j=>+Math.max(0,N(h[i][j])).toFixed(1));return o};
+  const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-d:d};
+  const pctOf=a=>a&&a.n>=5&&a.v>0?Math.max(1,Math.min(99,Math.round(100*Phi(a.s/Math.sqrt(a.v))))):null;
+  const word=p=>p==null?'Not enough rolls yet':p<=10?'Very unlucky':p<=30?'Unlucky':p<70?'About average':p<90?'Lucky':'Very lucky';
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return{ONE,TWO,get,blend,
+    // A square was tapped in column c. 7 to 12 takes two dice; 1 to 6 could be either, unless the app rolled them (k dice). So how often this
+    // side has rolled two (judged by its 7s and up, for this kind of roll) sets how likely each was. Otherwise liking two dice would look like luck.
+    cols(S,t,id,c,k){if(k)return k===1?ONE:TWO;const L=get(S),h=(L.h||(L.h=seed(S)))[t],w=L.w&&L.w[t][id];if(w!=null)return blend(w);const g=h.g||(h.g=[0,0]),pr=id==='g'?.5:rate(g,.5),q=h[id]||(h[id]=[0,0]);q[0]++;if(c>=7)q[1]++;
+      return blend(rate(q,pr))},
+    // The chance of an outcome on this roll. When it isn't clear how many dice were rolled, the likelier one, so odds are never oversold.
+    chance:(c,k,f)=>Math.max(...(k===1?[ONE]:k===2||c>=7?[TWO]:[ONE,TWO]).map(D=>D.reduce((a,[x,p])=>a+p*f(x),0))),
+    num:(c,k)=>k===2||c>=7?(6-Math.abs(7-c))/36:1/6,
+    // One roll by side t: what it was worth, and [value, chance] for everything it could have been.
+    add(S,t,val,dist){const m=dist.reduce((a,[v,p])=>a+v*p,0),q=get(S).a[t];q.n++;q.s+=val-m;q.v+=dist.reduce((a,[v,p])=>a+(v-m)*(v-m)*p,0)},
+    // Streaks: each of cs is [name, did it happen, its chance on this roll, words for n in a row]. Only the unlikely ones are kept.
+    streak(S,t,cs){const L=get(S),c=L.c[t];let best=null;
+      for(const [id,hit,p,say,same] of cs){let q=c[id];if(!hit){delete c[id];continue}
+        if(!q||q.w!==same)q=c[id]={n:0,p:1,w:same};q.n++;q.p*=Math.min(1,Math.max(p,1e-6));
+        if(q.n>1&&q.p<=(same?RARE/2:RARE)&&(!q.l||q.p<=q.l/2)&&(!best||q.p<best[0].p))best=[q,say]}
+      if(!best)return;const [q,say]=best,e={t,x:say(q.n),o:Math.round(1/q.p)},i=q.i!=null&&L.r[q.i]?q.i:L.r.length;
+      if(i<60){L.r[i]=e;q.i=i}q.l=q.p;L.p++;L.m=`${S.names[t]}: ${e.x}. Odds: 1 in ${e.o.toLocaleString()}`},
+    many:n=>['','','two','three','four','five','six','seven','eight','nine'][n]||String(n),
+    mark:S=>S&&S.lu?S.lu.p:0,
+    // Wait for a full-screen celebration to finish, or nobody would see it.
+    news(S,was,toast){if(S&&S.lu&&S.lu.p>was){const m=S.lu.m,go=()=>document.querySelector('.slam')?setTimeout(go,300):(toast(m),[...document.querySelectorAll('.toast')].pop()?.style.setProperty('z-index',999));setTimeout(go,900)}},
+    save:S=>S.lu?{a:S.lu.a.map(x=>({n:x.n,s:+x.s.toFixed(3),v:+x.v.toFixed(3)})),r:S.lu.r,h:(S.lu.h||S.names.map(()=>({}))).map(h=>habit(h,Number))}:null,
+    clean(l){if(!l||!Array.isArray(l.a))return null;const N=v=>Number.isFinite(+v)?+v:0;
+      return{a:l.a.slice(0,4).map(x=>{x=x||{};return{n:Math.max(0,N(x.n)),s:N(x.s),v:Math.max(0,N(x.v))}}),r:(Array.isArray(l.r)?l.r:[]).slice(0,60).filter(Boolean).map(e=>({t:Math.max(0,Math.min(3,N(e.t)|0)),x:String(e.x).slice(0,80),o:Math.max(1,Math.round(N(e.o)))})),h:l.a.slice(0,4).map((_,t)=>habit((l.h||[])[t],N)),...(l.e?{e:Math.min(9,Math.max(1,Math.round(N(l.e))))}:{})}},
+    pctOf,word,
+    meter(name,a,many,sub){const p=pctOf(a);return `<div class="lkr"><p><b>${esc(name)}</b><span>${word(p)}</span></p><div class="lkbar" role="meter" aria-label="Luck: ${esc(name)}, ${word(p)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p==null?50:p}">${p==null?'':`<i style="left:${p}%"></i>`}</div><p class="lke"><span>Unlucky</span><span>${p==null?'':`Better dice than ${p}% of ${many?'players':'games'}`}</span><span>Lucky</span></p>${sub?`<p class="lks">${sub}</p>`:''}</div>`},
+    list(r,names){return r.length?`<ul class="lkl">${r.map(e=>`<li><span>${names?`<b>${esc(names[e.t])}</b> `:''}${esc(e.x)}</span><span>1 in ${(+e.o).toLocaleString()}</span></li>`).join('')}</ul>`:''},
+    // The Stats tab and a finished game. Games from before this was added have nothing to show.
+    game(names,l){if(!l||!l.a||!l.a.some(x=>x.n))return '';const r=(l.r||[]).slice().sort((a,b)=>b.o-a.o);
+      return `<h3>Luck</h3><div class="lk">${names.map((n,t)=>this.meter(n,l.a[t])).join('')}<div class="lkx"><p><b>Rare streaks</b></p>${this.list(r,names)||'<p>None in this round. Streaks with odds of 1 in 75 or longer show up here.</p>'}</div></div>`},
+    // All of one name's games: gs = [[game, side], ...].
+    all(name,gs){const a={n:0,s:0,v:0},r=[];for(const [g,t] of gs)if(g.lu&&g.lu.a){const x=g.lu.a[t];a.n+=x.n;a.s+=x.s;a.v+=x.v;for(const e of g.lu.r||[])if(e.t===t)r.push(e)}
+      if(!a.n)return '';r.sort((x,y)=>y.o-x.o);return `<h3>Luck, all games</h3><div class="lk">${this.meter(name,a,1)}${r.length?`<div class="lkx"><p><b>Rarest streaks</b></p>${this.list(r.slice(0,5))}</div>`:''}</div>`}}})();
+/* ---------- the round ---------- */
+const ST=()=>({one:0,two:0,perf:0,pen:0,putt:0,long:0,chip:0,mul:0,again:0,ace:0,eag:0,bird:0,par:0,bog:0,dbl:0});
+let S=null,D=ls.get('gf.setup')||{},tab='game',undo=[],busy=false,run=0,T=null,G=null; // T: odds for this board, G: the hole on screen
+D={n:2,names:['','','',''],crs:['Parkland',0],holes:3,cu:[...DEFC],lv:1,...D};if(!Golf.BI[D.crs[0]])D.crs=['Parkland',0];if(!Array.isArray(D.cu)||D.cu.length!==3)D.cu=[...DEFC];
+const LV=['Easy','Pro','Champion'],CALLS={3:1,9:2,18:4},key=DICE.key;
+const hole=(g=S)=>{const i=g.hs[g.hi],k=g.crs.join()+i;if(!G||G.key!==k){G=Golf.hole(g.crs[0],g.crs[1],i);G.key=k}return G};
+const odds=()=>T||(T=table(S.board));
+const pars=g=>g.hs.map((i,j)=>j<g.n?Golf.hole(g.crs[0],g.crs[1],i).par:0);
+const isCpu=t=>!!(S.cpu&&S.cpu.t===t);
+const sum=a=>a.reduce((x,y)=>x+(y||0),0);
+// To par, over the finished holes.
+const rel=(g,t)=>g.cards[t].slice(0,g.n).reduce((a,x,i)=>a+(x?x-g.pars[i]:0),0);
+const pm=n=>n===0?'E':n>0?'+'+n:'−'+-n;
+const cname=c=>Golf.BI[c[0]].names[c[1]];
+function begin(o){const n=o.names.length,c=o.crs,hs=o.holes===18?[...Array(18).keys()]:o.holes===9?(Math.random()<.5?[0,1,2,3,4,5,6,7,8]:[9,10,11,12,13,14,15,16,17]):(k=>[k,k+1,k+2])(3*Math.floor(Math.random()*6));
+  S={v:1,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:Date.now(),names:o.names,crs:c,n:o.holes,hs,hi:0,pars:[],cu:o.cu,board:boardOf(o.cu),cpu:o.cpu||null,cards:o.names.map(()=>[]),wd:[],pl:[],hon:o.names.map((_,i)=>i),turn:0,phase:'aim',mu:Array(n).fill(CALLS[o.holes]),ag:Array(n).fill(CALLS[o.holes]),st:o.names.map(ST),log:[],msg:'',score:Array(n).fill(0),po:0,club:0,aim:0,lu:null};
+  S.pars=pars(S);T=null;undo=[];tab='game';teeUp();store()}
+function teeUp(){const h=hole();S.wd[S.hi]=WINDS[Math.floor(Math.random()*WINDS.length)];S.pl=S.names.map((_,t)=>({x:h.cx(0),y:0,l:'T',n:0,done:S.po&&!S.pin.includes(t)?1:0}));S.phase='aim';S.msg='';S.sq=null;turnTo(S.hon.find(t=>!S.pl[t].done))}
+function turnTo(t){S.turn=t;S.aim=0;S.used={};S.phase='aim';const h=hole(),b=S.pl[t];if(b.l!=='G'&&!isChip(h,b))S.club=closest(h,b)}
+// The club nearest the distance: only a starting point, it takes no notice of the wind.
+function closest(h,b,w=[0,0]){const d=toPin(h,b);let q=11,z=1e9;for(let c=FIRST[b.l];c<12;c++){const e=Math.abs(reach(h,b.l,c)+w[0]-d);if(e<z){z=e;q=c}}return q}
+// Still on the tee: last hole's winner goes first. After that, whoever is farthest from the hole.
+function nextUp(){const h=hole(),L=S.hon.filter(t=>!S.pl[t].done);if(!L.length)return -1;const tee=L.filter(t=>S.pl[t].l==='T'&&!S.pl[t].n);return tee.length?tee[0]:L.sort((a,b)=>toPin(h,S.pl[b])-toPin(h,S.pl[a]))[0]}
+const wind=()=>S.wd[S.hi]||[0,0];
+const WET={Canyon:'in the canyon',Volcano:'in the lava',Moon:'lost in space',Winter:'in the icy water',Swamp:'in the swamp'};
+const LIE={T:'on the tee',F:'on the fairway',R:'in the rough',S:'in the sand',X:'in the trees',G:'on the green'};
+const lieT=(l,b=S.crs[0])=>l==='X'?({Desert:'in the cactus',Links:'in deep grass',Canyon:'in the scrub',Volcano:'in the rocks',Moon:'in the rocks'}[b]||LIE.X):l==='S'&&b==='Moon'?'in moon dust':l==='S'&&b==='Volcano'?'in the ash':LIE[l];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const missT=(o,k,u)=>{const f=o.f*k,l=o.l*k,n=Math.abs(f||l);return o.ok?'Perfect':`${+n.toFixed(1)} ${f<0?'short':f>0?'far':l<0?'left':'right'}${u?' '+u:''}`};
+const nice=(d,n)=>n===1?'Hole in one':d<=-3?'Albatross':d===-2?'Eagle':d===-1?'Birdie':d===0?'Par':d===1?'Bogey':d===2?'Double bogey':`${d} over`;
+/* Luck: every roll is judged by how many strokes it was worth against everything else that roll could have been. */
+function lkBoard(t,v,c,k,val){const M=new Map(),V=x=>{if(!M.has(x))M.set(x,-val(off(x)));return M.get(x)},mix=Luck.cols(S,t,'g',c+1,k),d=[];for(const [j,p] of mix)for(let r=0;r<6;r++)d.push([V(S.board[r][j-1]),p/6]);Luck.add(S,t,V(v),d);
+  const o=off(v),ch=Luck.chance(c+1,k,j=>S.board.filter(r=>off(r[j-1]).ok).length/6);Luck.streak(S,t,[['p',!!o.ok,ch,n=>`${n} perfect shots in a row`]])}
+function snap(t){S.prev=JSON.stringify({b:S.pl[t],st:S.st[t],card:S.cards[t]})}
+// A square was rolled: r and c on the board, k dice (0 when the player rolled their own and it isn't known).
+function shoot(r,c,k){const t=S.turn,h=hole(),b=S.pl[t],v=S.board[r][c],o=off(v),st=S.st[t],w=wind(),chip=isChip(h,b);snap(t);S.sq=[r,c];
+  st[k===2||c>5?'two':'one']++;if(o.ok)st.perf++;let res;
+  if(chip){lkBoard(t,v,c,k,q=>q.in?0:puttV(chipFt(q,b.l)));const ft=chipFt(o,b.l);res=o.in?{in:1}:{l:'G',ft,x:h.pin[0]+ft/3*Math.sin(r+c),y:h.pin[1]-ft/3*Math.abs(Math.cos(r+c))};if(o.in)st.chip++;S.msg=o.in?'Chipped it in!':`${missT(o,b.l==='S'?2:1,o.ok?'':'ft')}, ${ft} ft from the hole`}
+  else{const C=S.club,A=S.aim;lkBoard(t,v,c,k,q=>odds().left(h,hit(h,b,C,A,q,w)));res=hit(h,b,C,A,o,w);const m=missT(o,missOf(C),'');
+    S.msg=res.in?'In the hole!':res.pen?`${m}, ${WET[S.crs[0]]||'in the water'}. Add a stroke`:res.l==='G'?`${m}, ${res.ft} ft from the hole`:`${m}, ${lieT(res.l)}, ${Math.round(toPin(h,res))} yds to go`;S.last=CLUBS[C][0]}
+  const from={x:b.x,y:b.y};b.n++;if(res.pen){b.n++;st.pen++}
+  if(res.in){finish(t,b)}else{Object.assign(b,{x:res.x,y:res.y,l:res.l,ft:res.ft||0});if(b.l==='G'&&b.ft<=TAP){b.n++;S.msg=S.msg.replace(/, \d+ ft from the hole/,'')+(chip?', tap in':', tap in');finish(t,b)}}
+  log(t,`${chip?'Chip':CLUBS[S.club][0]}: ${S.msg}`);S.phase='after';limit(t,b);return{from,to:res.in?{x:h.pin[0],y:h.pin[1]}:{x:res.wx??res.x,y:res.wy??res.y},chip,res}}
+function putt(bold,n){const t=S.turn,b=S.pl[t],h=hole(),f=b.ft,left=puttOut(f,bold,n),st=S.st[t];snap(t);S.sq=[bold,n];st.putt++;b.n++;
+  Luck.add(S,t,-(left?puttV(left):0),puttDist(f,bold).map(([g,p])=>[-(g?puttV(g):0),p]));
+  if(f>=10)Luck.streak(S,t,[['q',!left,puttDist(f,bold).reduce((a,[g,p])=>a+(g?0:p),0),m=>`${m} putts of 10 ft or more in a row`]]);
+  if(!left){st.long=Math.max(st.long,f);S.msg=`${f} ft putt is in!`;finish(t,b)}else if(left<=TAP){st.putt++;b.n++;S.msg='Close. Tap in';finish(t,b)}else{b.ft=left;b.x=h.pin[0]+1.5;b.y=h.pin[1]+left/3;S.msg=`Too hard, ${left} ft past`}
+  log(t,`${f} ft putt: ${S.msg}`);S.phase='after';limit(t,b);return{in:b.done,left}}
+// Ten strokes is the most anyone takes on a hole.
+function limit(t,b){if(b.done){if(b.n>MAXS)undoHole(t),b.n=MAXS,finish(t,b,1);return}if(b.n>=MAXS){b.n=MAXS;S.msg+='. Ten is the limit, pick it up';finish(t,b,1)}}
+const slot=(d,n)=>n===1?'ace':d<=-2?'eag':d===-1?'bird':d===0?'par':d===1?'bog':'dbl';
+function undoHole(t){const b=S.pl[t],d=S.cards[t][S.hi]-hole().par;if(S.hi<S.n)S.st[t][slot(d,S.cards[t][S.hi])]--;b.done=0}
+function finish(t,b){b.done=1;b.l='G';const h=hole();b.x=h.pin[0];b.y=h.pin[1];S.cards[t][S.hi]=b.n;if(S.hi<S.n)S.st[t][slot(b.n-h.par,b.n)]++;S.score[t]=sum(S.cards[t].slice(0,S.n))}
+const log=(t,x)=>S.log.push({h:S.hi,t,x});
+// Take the shot back and play it again: your own mulligan, or a rival making you hit again.
+function again(by){const t=S.turn,p=JSON.parse(S.prev),mine=by===t;S.pl[t]=p.b;const keep=S.st[t];S.st[t]=p.st;S.cards[t]=p.card;S.score[t]=sum(S.cards[t].slice(0,S.n));
+  if(mine){S.mu[t]--;S.used.m=1;S.st[t].mul++}else{S.ag[by]--;S.used.a=1;S.st[by].again++}
+  log(t,mine?'Mulligan. Hits it again':`${S.names[by]} makes ${S.names[t]} hit it again`);S.msg='';S.sq=null;S.phase='aim'}
+const canMul=()=>S.phase==='after'&&S.mu[S.turn]>0&&!S.used.m,canAgain=()=>S.phase==='after'&&!S.used.a?S.names.map((_,i)=>i).filter(i=>i!==S.turn&&S.ag[i]>0&&(!S.po||S.pin.includes(i))):[];
+function advance(){S.sq=null;S.prev=null;const t=nextUp();if(t>=0){turnTo(t);return}
+  S.phase='hole';S.hon=S.hon.slice().sort((a,b)=>(S.cards[a][S.hi]||99)-(S.cards[b][S.hi]||99)); // sort is stable, so ties keep their order
+  if(S.hi>=S.n-1){const L=S.po?S.pin:S.names.map((_,i)=>i),v=t=>S.po?S.cards[t][S.hi]:S.score[t],m=Math.min(...L.map(v)),top=L.filter(t=>v(t)===m);if(top.length>1){S.pin=top;S.tie=1}else{S.win=top[0];S.phase='over';save()}}}
+function nextHole(){if(S.hi>=S.n-1&&S.tie){S.po++;S.tie=0;S.hs.push((S.hs[S.hs.length-1]+1)%18)}S.hi++;teeUp()}
+function save(){const g={id:S.id,at:Date.now(),names:S.names,score:S.score,win:S.win,crs:S.crs,n:S.n,hs:S.hs.slice(0,S.n),pars:S.pars.slice(0,S.n),cards:S.cards.map(c=>c.slice(0,S.n)),po:S.po,st:S.st,cpu:S.cpu,lu:Luck.save(S),log:S.log};H=H.filter(x=>x.id!==g.id);H.push(g);ls.set('gf.history',H)}
+const store=()=>{if(S){S.at=Date.now();ls.set('gf.game',S)}};
+const keepUndo=()=>{undo.push(JSON.stringify(S));if(undo.length>60)undo.shift()};
+
+/* ---------- the computer: easy grabs the nearest club, pro reads the wind, champion plans the whole shot ---------- */
+const R6=()=>{const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>251);return a[0]%6+1};
+function cpuPick(){const h=hole(),b=S.pl[S.turn],lv=S.cpu.lv,w=wind();
+  if(b.l==='G'){let bold=puttE(b.ft,1)<puttE(b.ft,0)?1:0;if(lv===0)bold=b.ft<=9?1:0;return{putt:1,bold}}
+  if(isChip(h,b))return{k:lv===2&&chipE(odds(),b,1)<chipE(odds(),b,0)?2:1};
+  if(lv===2){const q=plan(odds(),h,b,w);return{club:q[1],aim:q[2],k:q[3]?2:1}}
+  return lv?{club:closest(h,b,w),aim:-w[1],k:1}:{club:closest(h,b),aim:0,k:1}}
+// How many strokes the last roll gained (or lost) against an average one.
+const swing=()=>{const h=hole(),p=JSON.parse(S.prev),was=p.b,b=S.pl[S.turn],L=x=>x.done?0:x.l==='G'?puttV(x.ft):isChip(h,x)?chipE(odds(),x,0):odds().left(h,x);return L(was)-(L(b)+b.n-was.n)};
+const cpuWants=mine=>{const left=S.n-S.hi,calls=mine?S.mu[S.cpu.t]:S.ag[S.cpu.t],need=calls>=left?.35:S.cpu.lv===0?1.1:.75;return mine?swing()<-need:swing()>need};
+let timer=0;
+function think(){clearTimeout(timer);if(!S||tab!=='game'||busy||$('ovl').innerHTML||!S.cpu)return;const me=run,t=S.cpu.t;
+  if(S.phase==='aim'&&S.turn===t)timer=setTimeout(()=>{if(me!==run)return;const q=cpuPick();if(q.club!=null){S.club=q.club;S.aim=q.aim;render(1)}timer=setTimeout(()=>{if(me===run)q.putt?rollPutt(q.bold):rollShot(q.k)},q.club!=null?900:300)},700);
+  else if(S.phase==='after'&&S.turn===t&&canMul()&&cpuWants(1))timer=setTimeout(()=>{if(me!==run)return;banner('Mulligan','The computer hits it again','call');again(t);store();render()},1500)}
+
+/* ---------- pictures ---------- */
+let base=null,baseK='',balls=null;const COL=['#ffffff','#ffcf3f','#ff8a5c','#8fd0ff'];
+function viewOf(h,b){const hi=h.len+44,lo=Math.min(b.y,h.len-60);return[lo-(hi-lo)*.24,hi]}
+function paint(){const cv=$('cv');if(!cv||!S)return;const h=hole(),W=cv.clientWidth,Hh=cv.clientHeight,d=Math.min(3,window.devicePixelRatio||1);if(W<20||Hh<20)return;const b=S.pl[S.turn],p=S.phase==='after'&&S.prev?JSON.parse(S.prev).b:b,green=p.l==='G'&&S.phase!=='hole';
+  const vw=green?[p.ft]:viewOf(h,p),k=[h.key,W,Hh,d,vw.map(Math.round),green].join();
+  if(k!==baseK){base=document.createElement('canvas');base.width=W*d;base.height=Hh*d;const x=base.getContext('2d');x.scale(d,d);green?Golf.green(x,h,W,Hh,p.ft):Golf.draw(x,h,W,Hh,{view:vw});baseK=k}
+  cv.width=W*d;cv.height=Hh*d;const x=cv.getContext('2d');x.drawImage(base,0,0);x.scale(d,d);
+  const dot=(X,Y,r,f)=>{x.beginPath();x.arc(X,Y,r,0,6.3);x.fillStyle='#17324a';x.fill();x.beginPath();x.arc(X,Y,r-1.6,0,6.3);x.fillStyle=f;x.fill()};
+  if(!balls&&S.phase==='aim'&&b.l!=='G'&&!isChip(h,b)){const q=spot(h,b,S.club,S.aim),a=h.P(b.x,b.y),e=h.P(...q);x.lineCap='round';for(const [w,c] of [[5,'#17324a'],[2.4,'#fff']]){x.strokeStyle=c;x.lineWidth=w;x.setLineDash(c==='#fff'?[7,8]:[]);x.beginPath();x.moveTo(...a);x.lineTo(...e);x.stroke()}x.setLineDash([]);
+    for(const [w,c] of [[6,'#17324a'],[2.8,'#ffcf3f']]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.arc(...e,11,0,6.3);x.stroke()}
+    const left=Math.round(Math.hypot(h.pin[0]-q[0],h.pin[1]-q[1]));if(left>25){const s=`${left} left`;x.font='700 13px "DM Sans",sans-serif';const tw=x.measureText(s).width+12,X=Math.min(W-tw-4,e[0]+17),Y=Math.max(12,Math.min(Hh-70,e[1]));x.fillStyle='#17324a';x.beginPath();x.roundRect(X,Y-11,tw,22,8);x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(s,X+6,Y+1)}}
+  const at=balls||{};S.names.forEach((_,t)=>{const q=S.pl[t];if(q.done&&at.t!==t||S.po&&!S.pin.includes(t))return;const o=at.t===t?at:q;if(at.t!==t&&S.turn!==t&&(q.l==='T'||green))return;const [X,Y]=green&&at.t!==t?h.P(h.pin[0],h.pin[1]+(S.phase==='after'?q.ft:-q.ft)/3):h.P(o.x,o.y),r=(t===S.turn?7:5.5)*(1+(o.z||0)*.9);if(o.z){x.globalAlpha=.3;x.fillStyle='#17324a';x.beginPath();x.ellipse(X,Y,6,4,0,0,6.3);x.fill();x.globalAlpha=1}dot(X,Y-(o.z||0)*34,r,COL[t])})}
+function fly(a,b,z,ms,then){const me=run,t=S.turn;if(matchMedia('(prefers-reduced-motion:reduce)').matches)ms=1;const t0=performance.now();const f=n=>{if(me!==run){balls=null;return}const u=Math.min(1,(n-t0)/ms),e=z?u:1-(1-u)*(1-u);balls={t,x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,z:z*4*u*(1-u)};paint();if(u<1)requestAnimationFrame(f);else then()};requestAnimationFrame(f)}
+const PIPS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+const die=(n,dark)=>`<svg class="dc" viewBox="-24 -24 48 48"><rect x="-21" y="-21" width="42" height="42" rx="10" fill="${dark?'#17324a':'#fff'}" stroke="${dark?'#fff':'#17324a'}" stroke-width="3"/>${PIPS[n].map(([x,y])=>`<circle cx="${x*10}" cy="${y*10}" r="4" fill="${dark?'#fff':'#17324a'}"/>`).join('')}</svg>`;
+function throwDice(vals,then){const me=++run;busy=true;clearTimeout(timer);render(1);snd('dice');const el=document.createElement('div'),show=v=>el.innerHTML=v.map((n,i)=>die(n,vals.length===1||i>0)).join('');el.className='tray spin';el.setAttribute('aria-hidden','true');show(vals.map(R6));document.querySelector('.map').append(el);
+  const iv=setInterval(()=>me===run&&show(vals.map(R6)),90);setTimeout(()=>{clearInterval(iv);if(me!==run)return;el.classList.remove('spin');show(vals);setTimeout(()=>{if(me===run){el.remove();then()}},450)},520)}
+const ready=()=>S&&!busy&&S.phase==='aim'&&tab==='game';
+function rollShot(k){if(!ready())return;const v=[R6(),...Array.from({length:k},R6)];throwDice(v,()=>go(v[0]-1,sum(v.slice(1))-1,k))}
+function rollPutt(bold){if(!ready())return;const v=Array.from({length:bold?2:1},R6);throwDice(v,()=>goPutt(bold,sum(v)))}
+function go(r,c,k){keepUndo();const lk=Luck.mark(S),a=shoot(r,c,k),me=++run;busy=true;store();render(1);snd(a.chip?'putt':'hit');
+  fly(a.from,a.to,a.chip?.35:1,a.chip?600:1000,()=>{busy=false;balls=null;if(a.res.pen&&!/Canyon|Volcano|Moon/.test(S.crs[0]))snd('splash');render();cheer(a.res.pen);Luck.news(S,lk,toast)})}
+function goPutt(bold,n){keepUndo();const lk=Luck.mark(S),b=S.pl[S.turn],h=hole(),ft=b.ft,from={x:h.pin[0],y:h.pin[1]-ft/3},t=S.turn;S.pl[t].x=from.x;S.pl[t].y=from.y;const r=putt(bold,n);run++;busy=true;store();render(1);snd('putt');
+  const missed=/Tap in/.test(S.msg),to=r.left===PAST?{x:h.pin[0]+1.5,y:h.pin[1]+PAST/3}:missed?{x:h.pin[0]+.9,y:h.pin[1]-.5}:{x:h.pin[0],y:h.pin[1]};fly(from,to,0,900,()=>{busy=false;balls=null;if(r.in&&!missed)snd('drop');render();cheer();Luck.news(S,lk,toast)})}
+function cheer(pen){const t=S.turn,b=S.pl[t],h=hole(),n=S.names[t];if(pen&&!b.done)return banner(({Volcano:'Sizzle!',Moon:'Gone!',Canyon:'Over the edge!'})[S.crs[0]]||'Splash!','Add a stroke','sad');if(!b.done)return;const d=b.n-h.par;
+  if(b.n===1)slam('Hole in one!',n,1);else if(d<=-2)slam(d===-2?'Eagle!':'Albatross!',n,1);else if(d===-1){banner('Birdie!',n);snd('clap')}else if(/Chipped/.test(S.msg)){banner('Chip in!',n);snd('clap')}else if(d>=3)snd('groan')}
+
+/* ---------- pop ups ---------- */
+let tt;function toast(m){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=m;document.body.append(e);clearTimeout(tt);tt=setTimeout(()=>e.remove(),3400)}
+function banner(a,b,k=''){document.querySelectorAll('.bnr').forEach(e=>e.remove());const e=document.createElement('div');e.className='bnr '+k;e.setAttribute('role','status');e.innerHTML=`${esc(a)}${b?`<small>${esc(b)}</small>`:''}`;document.body.append(e);setTimeout(()=>e.remove(),1950)}
+function slam(a,b,conf){snd('cheer');snd('clap',1,.4);const e=document.createElement('div');e.className='slam';e.setAttribute('role','status');e.innerHTML=`<svg viewBox="-20 -34 60 44"><path d="M0 4V-28" stroke="#17324a" stroke-width="3" stroke-linecap="round"/><path d="M0-29L26-20 0-11Z" fill="#ef4136" stroke="#17324a" stroke-width="2.5" stroke-linejoin="round"/><ellipse cy="5" rx="9" ry="3" fill="#17324a"/><circle cx="16" cy="3" r="5" fill="#fff" stroke="#17324a" stroke-width="2.2"/></svg><strong>${esc(a).replace(' in ',' in<br>')}</strong><p>${esc(b)}</p>`;document.body.append(e);if(conf)confetti();setTimeout(()=>e.classList.add('out'),2500);setTimeout(()=>e.remove(),2850)}
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=document.createElement('canvas');c.className='cf';document.body.append(c);const W=c.width=innerWidth,Hh=c.height=innerHeight,x=c.getContext('2d'),P=Array.from({length:110},()=>({x:Math.random()*W,y:-Math.random()*Hh*.7,v:3+Math.random()*4,s:6+Math.random()*7,a:Math.random()*6,c:['#ef4136','#ffcf3f','#fff','#17324a','#5cab4c'][Math.random()*5|0]}));let n=0;(function f(){x.clearRect(0,0,W,Hh);for(const p of P){p.y+=p.v;p.a+=.1;x.save();x.translate(p.x+Math.sin(p.a)*12,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);x.restore()}if(++n<180)requestAnimationFrame(f);else c.remove()})()}
+
+/* ---------- the game screen ---------- */
+const IC=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${{home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',game:'<path d="M8 21V3l10 4.5L8 12M5 21h9"/>',card:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',rec:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v4M8 21h8"/>',rules:'<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>',undo:'<path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/>',on:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.5a8 8 0 0 1 0 11"/>',off:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/>',l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>'}[k]}</svg>`;
+const snB=()=>`<button class="ic" data-a="mute" aria-label="${muted()?'Sound off':'Sound on'}">${IC(muted()?'off':'on')}</button>`;
+function board(){const h=hole(),n=S.names.length;return `<div class="sb${n>3?' n4':''}">${S.names.map((x,t)=>{const p=S.pl[t],r=rel(S,t),pl=S.cards[t].slice(0,S.n).some(Boolean);return `<div class="${t===S.turn&&S.phase!=='hole'&&S.phase!=='over'?'up':''}"><span>${n>1?`<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><circle cx="6" cy="6" r="4.8" fill="${COL[t]}" stroke="${t===S.turn?'#17324a':'#fff'}" stroke-width="1.2"/></svg> `:''}${esc(x)}</span><small>${S.po?(S.pin.includes(t)?'Playoff':'Out'):p.done?'Done: '+p.n:p.n?`${p.n} stroke${p.n>1?'s':''}`:'On the tee'}</small><b>${pl?pm(r):'E'}</b></div>`}).join('')}</div>`}
+function windV(w){const n=Math.abs(w[0]||w[1]);if(!n)return'<div class="wind"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="5" fill="none" stroke="currentColor" stroke-width="3"/></svg>No wind</div>';const a=w[0]>0?0:w[0]<0?180:w[1]>0?90:270;return `<div class="wind"><svg viewBox="0 0 30 30" aria-hidden="true"><path transform="rotate(${a} 15 15)" d="M15 26V5M7 12l8-8 8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>${n} ${w[0]>0?'helping':w[0]<0?'against':w[1]>0?'right':'left'}</div>`}
+const cls=v=>v==='IN'?' in':v==='0'?' ok':parseInt(v)>=30?' bad':'';
+const CU=new Set(CUSTOM.map(q=>q.join()));
+function grid(ro){return `<div class="chart"><div class="grid${S.sq&&S.phase==='after'?' dim':''}"><span></span>${[1,2,3,4,5,6,0,7,8,9,10,11,12].map(c=>`<span>${c||''}</span>`).join('')}${S.board.map((r,i)=>`<span class="w">${i+1}</span>${r.map((v,j)=>`${j===6?'<span></span>':''}<button class="cl${j%2?' z':''}${cls(v)}${CU.has(i+','+j)?' cu':''}${S.sq&&S.phase==='after'&&S.sq[0]===i&&S.sq[1]===j?' hit':''}" data-a="sq" data-v="${i},${j}"${ro?' disabled':''}>${v}</button>`).join('')}`).join('')}</div></div>`}
+function puttBox(f,ro){const [need,past,safe]=PT(f),w=(b,n)=>{const g=puttOut(f,b,n);return g===0?'IN':g===PAST?PAST+' ft':'Tap'},row=b=>`<div class="pr">${(b?[2,3,4,5,6,7,8,9,10,11,12]:[1,2,3,4,5,6]).map(n=>{const x=w(b,n);return `<button class="cl${n%2?' z':''}${x==='IN'?' ok':x==='Tap'?'':' bad'}${S.sq&&S.phase==='after'&&S.sq[0]===b&&S.sq[1]===n?' hit':''}" data-a="pn" data-v="${b},${n}"${ro?' disabled':''}><small>${n}</small>${x}</button>`}).join('')}</div>`;
+  return `<div class="pt${S.sq&&S.phase==='after'?' dim':''}"><p><b>Safe putt, 1 die</b><span>${safe>6?'can’t go in, but never rolls past':'never rolls past'}</span></p>${row(0)}<p><b>Bold putt, 2 dice</b><span>low rolls run past</span></p>${row(1)}</div>`}
+function play(){const h=hole(),t=S.turn,b=S.pl[t],cpu=isCpu(t),me=S.phase==='aim'&&!busy&&!cpu,w=wind();
+  if(S.phase==='hole'||S.phase==='over')return `<div class="play hd">${board()}<div class="done">${S.phase==='over'?over():holeSum()}</div><div class="ctl aft" style="--n:${S.phase==='over'?2:1}">${S.phase==='over'?'<button class="pri" data-a="again">Play again</button><button class="lt" data-a="new">New round</button>':`<button class="pri" data-a="nexth">${S.tie?'Go to a playoff hole':`Hole ${S.hs[S.hi+1]+1}`}</button>`}${snB()}</div></div>`;
+  const p=S.phase==='after'&&S.prev?JSON.parse(S.prev).b:b,green=p.l==='G',chip=isChip(h,p),d=Math.round(toPin(h,p)),mc=missOf(S.club),ag=canAgain().filter(i=>!isCpu(i)),mu=canMul()&&!cpu,aft=S.phase==='after'&&!busy;
+  const how=green?'':chip?`Chip: the numbers are feet here${p.l==='S'?', doubled in the sand':''}`:mc>1?'Driver: misses count double':mc<1?'Wedge: misses count half':'S short, F far, L left, R right, in yards';
+  const acts=aft?[ag.length?`<button class="rd" data-a="agn">Hit it again!<small>${ag.length===1?S.ag[ag[0]]+' left':'Any rival'}</small></button>`:'',mu?`<button class="lt" data-a="mul">Mulligan<small>${S.mu[t]} left</small></button>`:'','<button class="pri" data-a="next">Next</button>'].filter(Boolean):[];
+  return `<div class="play">${board()}<div class="stage"><div class="map"><canvas id="cv" role="img" aria-label="Hole ${h.i+1}, par ${h.par}, ${h.len} yards"></canvas>
+  ${S.phase==='aim'&&!green&&!chip?`<div class="aim"><button data-a="aim" data-v="-10" aria-label="Aim left"${me&&S.aim>-30?'':' disabled'}>${IC('l')}</button><span>${S.aim?`Aim ${Math.abs(S.aim)} ${S.aim<0?'left':'right'}`:'Aim straight'}</span><button data-a="aim" data-v="10" aria-label="Aim right"${me&&S.aim<30?'':' disabled'}>${IC('r')}</button></div>`:''}</div>
+  <div class="side"><div class="info"><div><small class="hn">Hole ${h.i+1}, par ${h.par}</small><b>${green?p.ft:d}<i>${green?'ft':'yds'}</i></b><small>${cap(lieT(p.l))}</small></div>${green||chip?'':windV(w)}</div>${aft?`<div class="res" role="status"><span>${esc(S.names[t])}</span><b>${b.done?nice(b.n-h.par,b.n):S.msg.split(',')[0]}</b>${esc(b.done?`${S.msg.replace(/!$/,'')}. ${b.n} stroke${b.n>1?'s':''}, par ${h.par}`:cap(S.msg.split(', ').slice(1).join(', ')||S.msg))}</div>`:`<div class="clubs">${green||chip?`<div class="card" style="margin:0;grid-column:1/3;align-self:start;padding:12px 14px;font-size:14px;line-height:1.35">${green?'<b>Safe</b> stops close every time.<br><b>Bold</b> goes in more, but can run 10 ft past.':'<b>Chip it.</b> No club or wind to worry about this close.<br>2 dice finds more perfects, but its misses are bigger.'}</div>`:CLUBS.map(([n],i)=>`<button data-a="club" data-v="${i}" aria-pressed="${i===S.club}"${me&&i>=FIRST[p.l]?'':' disabled'}>${n}<b>${i>=FIRST[p.l]?reach(h,p.l,i):'–'}</b></button>`).join('')}</div>`}</div></div>
+  <div class="low"><p class="how">${cpu&&S.phase==='aim'?'The computer is lining it up':how||(aft?'':'Roll, or tap your own roll')}</p>${green?puttBox(p.ft,!me):grid(!me)}</div>
+  ${aft?`<div class="ctl aft" style="--n:${acts.length}">${acts.join('')}<button class="ic" data-a="undo" aria-label="Undo"${undo.length?'':' disabled'}>${IC('undo')}</button></div>`:`<div class="ctl">${green?`<button class="lt" data-a="rp" data-v="0"${me?'':' disabled'}>Roll safe<small>1 die</small></button><button class="pri" data-a="rp" data-v="1"${me?'':' disabled'}>Roll bold<small>2 dice</small></button>`:`<button class="lt" data-a="rs" data-v="1"${me?'':' disabled'}>Roll 1 die<small>Safer</small></button><button class="pri" data-a="rs" data-v="2"${me?'':' disabled'}>Roll 2 dice<small>Riskier</small></button>`}<button class="ic" data-a="undo" aria-label="Undo"${undo.length&&!busy?'':' disabled'}>${IC('undo')}</button>${snB()}</div>`}</div>`}
+const mark=(x,p)=>{const d=x-p;return `<i class="${d<=-2||x===1?'b2':d===-1?'b1':d===1?'o1':d>1?'o2':''}">${x}</i>`};
+function cardT(g){const T=[];for(let a=0;a<g.n;a+=9){const I=[...Array(Math.min(9,g.n-a)).keys()].map(i=>i+a),end=a+9>=g.n;T.push(`<table class="sc"><thead><tr><th>Hole</th>${I.map(i=>`<th>${g.hs[i]+1}</th>`).join('')}<th>${end?'Tot':''}</th></tr></thead><tbody><tr><td class="mut">Par</td>${I.map(i=>`<td>${g.pars[i]}</td>`).join('')}<td>${end?sum(g.pars.slice(0,g.n)):''}</td></tr>${g.names.map((n,t)=>`<tr><td>${esc(n)}</td>${I.map(i=>`<td>${g.cards[t][i]?mark(g.cards[t][i],g.pars[i]):''}</td>`).join('')}<td><b>${end?sum(g.cards[t].slice(0,g.n))||'':''}</b></td></tr>`).join('')}</tbody></table>`)}return T.join('')}
+function holeSum(){const h=hole();return `<h3 style="margin:0 0 10px;font-size:22px">Hole ${h.i+1}${S.po?', playoff':''}</h3><table style="margin-bottom:16px"><tbody>${S.hon.filter(t=>!S.po||S.cards[t][S.hi]).map(t=>`<tr><td>${esc(S.names[t])}</td><td>${S.cards[t][S.hi]}</td><td><b>${nice(S.cards[t][S.hi]-h.par,S.cards[t][S.hi])}</b></td></tr>`).join('')}</tbody></table>${S.tie?`<p style="margin-bottom:12px"><b>${S.pin.map(t=>esc(S.names[t])).join(' and ')} are tied.</b> Lowest score on the next hole wins.</p>`:''}${cardT(S)}`}
+const wonT=g=>g.names.length<2?`${esc(g.names[0])} shot ${g.score[0]} (${pm(rel(g,0))})`:`${esc(g.names[g.win])} win${key(g.names[g.win])==='you'?'':'s'}${g.po?' in a playoff':''}`;
+function over(){return `<h3 style="margin:0 0 4px;font-size:26px;letter-spacing:-.02em">${wonT(S)}</h3><p class="mut" style="margin-bottom:12px">${esc(cname(S.crs))}, ${S.n} holes</p>${cardT(S)}${statT(S)}${Luck.game(S.names,S.lu)}`}
+function statT(g){const R=[['Birdies or better',s=>s.bird+s.eag+s.ace],['Pars',s=>s.par],['Bogeys or worse',s=>s.bog+s.dbl],['Perfect shots',s=>s.perf],['Rolled 1 die, 2 dice',s=>`${s.one}, ${s.two}`],['Putts',s=>s.putt],['Longest putt',s=>s.long?s.long+' ft':'–'],['Penalty strokes',s=>s.pen],['Mulligans',s=>s.mul],...(g.names.length>1?[['Made a rival re-hit',s=>s.again]]:[])];return `<h3 style="margin-left:0">Stats</h3><table><thead><tr><th></th>${g.names.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${R.map(([n,f])=>`<tr><td>${n}</td>${g.st.map(s=>`<td>${f(s)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+const logT=g=>`<ul class="log">${g.log.slice().reverse().map(e=>`<li><span>Hole ${(g.hs[e.h]??e.h)+1}</span><span>${g.names.length>1?`<b>${esc(g.names[e.t])}</b> `:''}${esc(e.x)}</span></li>`).join('')}</ul>`;
+function card(){return `<h1>${esc(cname(S.crs))}, ${S.crs[0]}</h1><div class="card">${cardT(S)}${statT(S)}</div>${S.lu?`<div class="card">${Luck.game(S.names,S.lu)}</div>`:''}<details><summary>Shot by shot</summary>${logT(S)}</details>${S.phase==='over'?'':'<div class="row"><button class="lt" data-a="quit">Leave this round</button></div>'}`}
+
+/* ---------- setup ---------- */
+const CUO=[['IN','In hole'],['0','Perfect'],['5S','5 short'],['10F','10 far'],['20L','20 left'],['20R','20 right'],['40S','40 short'],['40F','40 far']];
+function setup(){const n=D.n===5?1:D.n;return `<h1 class="st">Golf Dice</h1><div class="setup"><span class="lbl" style="margin-top:0">Players</span><div class="seg who">${[1,2,3,4,5].map(i=>`<button data-a="set" data-k="n" data-v="${i}" aria-pressed="${D.n===i}">${i===5?'vs Computer':i}</button>`).join('')}</div>
+  <div class="nms${n===1?' one':''}">${Array.from({length:n},(_,i)=>`<input id="n${i}" maxlength="14" autocomplete="off" list="who" placeholder="${n===1?'Your name':'Player '+(i+1)}" aria-label="Player ${i+1}" value="${esc(D.names[i]||'')}">`).join('')}</div><datalist id="who">${DICE.names().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  ${D.n===5?`<div class="seg" style="margin-top:10px">${LV.map((l,i)=>`<button data-a="set" data-k="lv" data-v="${i}" aria-pressed="${D.lv===i}">${l}</button>`).join('')}</div>`:''}
+  <div class="crs"><canvas data-h="${D.crs.join()},0"></canvas><div><b>${esc(cname(D.crs))}</b><span class="mut">${D.crs[0]}</span><div class="row"><button data-a="pick">Change</button><button data-a="rnd">Random</button></div></div></div>
+  <span class="lbl">Holes</span><div class="seg">${[3,9,18].map(i=>`<button data-a="set" data-k="holes" data-v="${i}" aria-pressed="${D.holes===i}">${i}</button>`).join('')}</div>
+  <span class="lbl">Your three custom squares</span><div class="cus">${CUSTOM.map((q,i)=>`<label>White ${q[0]+1}, black ${q[1]+1}<select data-cu="${i}">${CUO.map(([v,l])=>`<option value="${v}"${D.cu[i]===v?' selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
+  <button class="pri go" data-a="start">Tee off</button></div>`}
+function minis(root=document){for(const c of root.querySelectorAll('canvas[data-h]')){const [b,k,i]=c.dataset.h.split(','),W=c.clientWidth,Hh=c.clientHeight,d=Math.min(2,window.devicePixelRatio||1);if(!W)continue;c.width=W*d;c.height=Hh*d;const x=c.getContext('2d');x.scale(d,d);const h=Golf.hole(b,+k,+i);Golf.draw(x,h,W,Hh,{view:c.dataset.z?[h.len-+c.dataset.z,h.len+34]:null,flag:.9,side:c.dataset.z?52:46})}}
+function picker(b){dlg(b?`<h3>${b}</h3><div class="pick c3">${Golf.BI[b].names.map((n,k)=>`<button data-a="crs" data-v="${b},${k}" aria-pressed="${D.crs[0]===b&&D.crs[1]===k}"><canvas data-h="${b},${k},${[5,0,6][k]}"></canvas>${n}</button>`).join('')}</div><div class="row"><button data-a="pick">All biomes</button></div>`:`<h3>Pick a biome</h3><div class="pick">${Object.keys(Golf.BI).map(b=>`<button data-a="bio" data-v="${b}" aria-pressed="${D.crs[0]===b}"><canvas data-h="${b},0,${b==='Links'||b==='Tropics'?5:2}" data-z="95"></canvas>${b}</button>`).join('')}</div><div class="row"><button data-a="close">Close</button></div>`);minis($('ovl'))}
+
+/* ---------- records ---------- */
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+function records(){const P={},C={};for(const g of H.slice().sort((a,b)=>a.at-b.at))g.names.forEach((n,t)=>{if(g.cpu&&g.cpu.t===t)return;const p=P[key(n)]=P[key(n)]||{w:0,l:0,h:0,r:0,b:0,e:0,a:0,gs:[]};p.n=n;const r=rel(g,t);p.h+=g.n;p.r+=r;p.b+=g.st[t].bird;p.e+=g.st[t].eag;p.a+=g.st[t].ace;p.gs.push([g,t]);if(g.names.length>1)p[g.win===t?'w':'l']++;const k=g.crs.join()+g.n,c=C[k];if(g.n>=9&&(!c||r<c.r))C[k]={r,n,g}});
+  const L=Object.values(P).sort((a,b)=>b.w-a.w||a.r/a.h-b.r/b.h),av=p=>{const x=Math.round(p.r/p.h*180)/10;return x===0?'E':(x>0?'+':'−')+Math.abs(x)};
+  const lk=L.map(p=>{const a={n:0,s:0,v:0};for(const [g,t] of p.gs)if(g.lu&&g.lu.a&&g.lu.a[t]){a.n+=g.lu.a[t].n;a.s+=g.lu.a[t].s;a.v+=g.lu.a[t].v}return a.n?Luck.meter(p.n,a,1):''}).join('');
+  return `<h1>Records</h1>${L.length?`<div class="card" style="padding:8px 14px"><table><thead><tr><th>Player</th><th>W–L</th><th>Per 18</th><th>Birdies</th><th>Eagles</th><th>Aces</th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.n)}</td><td>${p.w}–${p.l}</td><td>${av(p)}</td><td>${p.b}</td><td>${p.e}</td><td>${p.a}</td></tr>`).join('')}</tbody></table></div>${lk?`<h3>Overall luck</h3><div class="card lk">${lk}</div>`:''}`:'<div class="card"><p>No finished rounds yet. Use the same name each time and your record builds up here.</p></div>'}
+  ${Object.keys(C).length?`<h3>Course records</h3><div class="card" style="padding:8px 14px"><table><tbody>${Object.values(C).sort((a,b)=>a.r-b.r).slice(0,36).map(c=>`<tr><td>${esc(cname(c.g.crs))}</td><td>${c.g.n} holes</td><td>${esc(c.n)}</td><td><b>${pm(c.r)}</b></td></tr>`).join('')}</tbody></table></div>`:''}
+  ${H.length?`<h3>Past rounds</h3><div class="gl">${H.slice().sort((a,b)=>b.at-a.at).map(g=>`<button data-a="show" data-v="${esc(g.id)}"><b>${wonT(g)}</b><span>${esc(cname(g.crs))}, ${g.n} holes, ${day(g.at)}</span></button>`).join('')}</div>`:''}
+  <h3>Hours logged</h3><p id="hrs" style="margin-left:4px">${hours()}</p>
+  <h3>Backup</h3><p style="margin:0 4px">Records live on this device only. Restoring a file adds any rounds this device doesn’t have.</p><div class="row"><button class="pri" data-a="exp">Save a backup</button><label class="btn lt" for="imp">Restore</label><input class="sr" id="imp" type="file" accept=".json,application/json"></div>`}
+// A backup comes from a file, so every value is checked and rebuilt before it's shown.
+function cleanGame(g){const N=(v,m=1e6)=>Number.isFinite(+v)?Math.max(0,Math.min(m,Math.round(+v))):0,s=(v,n)=>String(v==null?'':v).slice(0,n);
+  if(!g||!g.id||!Array.isArray(g.names)||g.names.length<1||g.names.length>4||!Array.isArray(g.cards)||!Array.isArray(g.st)||!Array.isArray(g.crs)||!Object.hasOwn(Golf.BI,g.crs[0])||![0,1,2].includes(g.crs[1])||![3,9,18].includes(g.n)||!Array.isArray(g.hs)||!Array.isArray(g.pars))return null;const c=g.names.length,I=[...Array(g.n).keys()],at=f=>g.names.map((_,t)=>f(t));
+  const cards=at(t=>I.map(i=>Math.max(1,N((g.cards[t]||[])[i],MAXS))));if(!(g.win>=0&&g.win<c))return null;
+  return{id:s(g.id,40),at:N(g.at,9e15)||Date.now(),names:at(t=>s(g.names[t],14)||'Player'),score:cards.map(sum),win:N(g.win,3),crs:[g.crs[0],g.crs[1]],n:g.n,hs:I.map(i=>N(g.hs[i],17)),pars:I.map(i=>N(g.pars[i],5)||4),cards,po:N(g.po,99),st:at(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);return o}),cpu:g.cpu?{t:N(g.cpu.t,c-1),lv:N(g.cpu.lv,2)}:null,lu:Luck.clean(g.lu),log:(Array.isArray(g.log)?g.log:[]).slice(0,3000).map(e=>({h:N(e&&e.h,99),t:N(e&&e.t,c-1),x:s(e&&e.x,200)}))}}
+// Adds a backup's rounds to the ones here (the 1 - 7 home screen's Restore uses this too).
+function takeIn(d){if(d.app!=='golf-dice'||!Array.isArray(d.history))throw 0;const ids=new Set(H.map(g=>g.id));let n=0;for(const x of d.history){const g=cleanGame(x);if(g&&!ids.has(g.id)){H.push(g);ids.add(g.id);n++}}ls.set('gf.history',H);if(d.time&&+d.time.ms>timeLog().ms)ls.set('gf.time',{...timeLog(),ms:+d.time.ms});return n}
+window.takeIn=takeIn;
+H=ls.get('gf.history');H=Array.isArray(H)?H.map(cleanGame).filter(Boolean):[];
+
+/* ---------- rules ---------- */
+function rules(){const sec=(t,a,o)=>`<details${o?' open':''}><summary>${t}</summary><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+  return `<h1>Rules</h1>${sec('How to play',['Get the ball in the hole in as few strokes as you can. Lowest total wins.','Pick a club, aim, then roll a white die and one or two black dice.','White is the row. Black is the column: one die, or two added up. Roll in the app, or tap the square you rolled.','Whoever is farthest from the hole goes next.','A tie goes to a playoff hole.'],1)}
+  ${sec('The board',['The number is how many yards you miss by. <b>10S</b> is 10 short, <b>30F</b> is 30 far, <b>L</b> is left and <b>R</b> is right.','<b>0</b> is perfect. If your club, aim and the wind add up to the flag, give or take 12 yards, a perfect shot stops 5 ft away.','<b>IN</b> goes in the hole if you had the right club. If not, it’s just perfect.','You pick the three outlined squares before the round.'])}
+  ${sec('Playing smart',['<b>Wind</b> moves every full shot. With 20 against you, take a longer club. With 10 to the right, aim 10 left.','<b>Driver</b> goes farthest, but misses count double. On a tight hole, a shorter club can be better.','<b>Wedges</b> miss by half, so leaving yourself about 100 yards is a good plan.','<b>1 die</b> misses small and mostly short. <b>2 dice</b> is perfect more often, but its misses are big and mostly far or right.','Look at the map before you roll. Is there water or sand where you’d miss?'])}
+  ${sec('Where it lands',['<b>Fairway:</b> no driver, but no other problem.','<b>Rough:</b> every club goes 10 yards less, and no 3 wood.','<b>Sand:</b> 15 yards less, 7 iron or shorter.','<b>Trees:</b> 20 yards less, 9 iron or shorter.','<b>Water</b>, lava or a canyon: add a stroke and drop just before it.'])}
+  ${sec('Chips and putts',['Within 45 yards you chip. The same board counts feet instead of yards, doubled in the sand.','<b>Safe putt</b>, 1 die: stops right by the hole, and can go in if you’re close.','<b>Bold putt</b>, 2 dice: goes in more often, but a low roll runs 10 ft past.','A ball within 3 ft is tapped in for you, for one stroke.'])}
+  ${sec('Mulligans and re-hits',['<b>Mulligan:</b> take your own shot again.','<b>Hit it again!</b> makes a rival take their shot again. Use it on their best one.','You get one of each for 3 holes, two for 9 and four for 18. Each can be used once on the same shot, and the new roll counts.'])}
+  ${sec('Courses',['12 biomes, 3 courses each, 18 holes a course: 648 holes.','3 holes and 9 holes start at a random spot on the course.','On the Moon the ball flies 40% farther, and the holes are longer too.','Ten strokes is the most you can take on a hole.'])}
+  ${sec('The computer',['<b>Easy</b> grabs the nearest club and forgets the wind. <b>Pro</b> plays the wind. <b>Champion</b> plans every shot. The dice are always fair.'])}
+  <div class="card"><p class="mut" style="font-size:14px">Every sound is a real recording from Freesound, trimmed. Shots: “golf ball hits” by fluctuating_frequency. Putts: “Golf Ball Putt” by lmbubec. In the hole: “Minigolf putt, right into the hole!” by pfranzen. Water: “Water splash 5”. Clapping: “Golf Crowd Applauds” and unhappy crowd, both by craigsmith. Cheering: “BaseballGameApplause” by eeease. Dice: “Rolling Dice” by qubodup. All courses are made up. Version ${APPV}.</p></div>`}
+
+/* ---------- hours logged: counts only while the app is on screen ---------- */
+const TICK=5000;let seen=0;const timeLog=()=>{const t=ls.get('gf.time');return t&&t.ms>=0?t:{ms:0,since:Date.now()}};
+const hours=()=>{const t=timeLog(),m=Math.floor(t.ms/6e4);return `<b>${m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`}</b> since ${day(t.since)}`};
+function tick(){const now=Date.now(),d=now-seen,on=document.visibilityState==='visible';if(seen&&d>0&&d<TICK*3){const t=timeLog();t.ms+=d;ls.set('gf.time',t)}seen=on?now:0;const e=$('hrs');if(e&&on)e.innerHTML=hours()}
+document.addEventListener('visibilitychange',tick);addEventListener('pagehide',()=>{tick();seen=0});addEventListener('pageshow',tick);setInterval(tick,TICK);
+
+/* ---------- sounds: every one is a recording (credits on the Rules tab) ---------- */
+let ac=null;const REC={hit:{takes:[0,.6],len:.58,gain:1},putt:{takes:[0],len:.8,gain:.6},drop:{takes:[0],len:1.6,gain:.7},splash:{takes:[0],len:1.4,gain:1},clap:{takes:[0],len:5,gain:.8},cheer:{takes:[0],len:5,gain:.9},groan:{takes:[0],len:3.2,gain:.6},dice:{takes:[0,1,2,3],len:.52,gain:.8}};
+const muted=()=>!!ls.get('dice.mute');
+// iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets the player's own music keep going.
+function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new(window.AudioContext||window.webkitAudioContext)();
+    for(const f in REC)fetch(`sounds/${f}.mp3`).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).then(b=>{REC[f].b=b}).catch(()=>{})}
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
+addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
+function snd(n,vol=1,delay=0){const r=REC[n];if(!ac||muted()||!r.b||document.visibilityState!=='visible')return;
+  try{const t=ac.currentTime+.01+delay,b=ac.createBufferSource(),g=ac.createGain();b.buffer=r.b;g.gain.value=r.gain*vol;b.connect(g);g.connect(ac.destination);b.start(t,r.takes[Math.floor(Math.random()*r.takes.length)],r.len)}catch(e){}}
+
+/* ---------- actions ---------- */
+const dlg=h=>{$('ovl').innerHTML=`<div class="ov"><div class="mod" role="dialog" aria-modal="true" tabindex="-1">${h}</div></div>`;$('ovl').querySelector('.mod').focus({preventScroll:true})};
+const keep=()=>{ls.set('gf.setup',D);render()},halt=()=>{run++;busy=false;balls=null;clearTimeout(timer);document.querySelectorAll('.tray,.bnr,.slam,.cf').forEach(e=>e.remove())};
+const mine=()=>ready()&&!isCpu(S.turn);
+function doAgain(by){if(S.phase!=='after'||busy)return;keepUndo();again(by);banner('Hit it again!',`${S.names[by]} takes that one away`,'call');store();render()}
+const A={
+  home(){location.href='../'},tab(b){tab=b.dataset.v;halt();render();scrollTo(0,0)},
+  set(b){D[b.dataset.k]=+b.dataset.v;keep()},pick(){picker()},bio(b){picker(b.dataset.v)},crs(b){const [x,k]=b.dataset.v.split(',');D.crs=[x,+k];$('ovl').innerHTML='';keep()},
+  rnd(){let c;const B=Object.keys(Golf.BI);do c=[B[Math.random()*B.length|0],Math.random()*3|0];while(c.join()===D.crs.join());D.crs=c;keep()},
+  start(){const cpu=D.n===5,n=cpu?1:D.n,N=D.names.slice(0,n).map((x,i)=>x.trim()||(n===1?'You':'Player '+(i+1)));if(cpu)N.push('Computer');if(new Set(N.map(key)).size<N.length){toast('Give each player a different name');return}
+    ls.set('gf.setup',D);begin({names:N,crs:D.crs,holes:D.holes,cu:[...D.cu],cpu:cpu?{t:1,lv:D.lv}:null});render();scrollTo(0,0)},
+  again(){begin({names:S.names,crs:S.crs,holes:S.n,cu:S.cu,cpu:S.cpu});render()},new(){halt();S=null;T=null;ls.set('gf.game',null);undo=[];$('ovl').innerHTML='';tab='game';render();scrollTo(0,0)},
+  quit(){dlg('<h3>Leave this round?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="pri" data-a="new">Leave it</button><button data-a="close">Keep playing</button></div>')},
+  club(b){if(!mine())return;S.club=+b.dataset.v;store();render()},aim(b){if(!mine())return;S.aim=Math.max(-30,Math.min(30,S.aim+ +b.dataset.v));store();render()},
+  rs(b){if(mine())rollShot(+b.dataset.v)},rp(b){if(mine())rollPutt(+b.dataset.v)},
+  sq(b){if(!mine())return;const[r,c]=b.dataset.v.split(',').map(Number);go(r,c,c===0?1:c>5?2:0)},pn(b){if(!mine())return;const[x,n]=b.dataset.v.split(',').map(Number);goPutt(x,n)},
+  next(){if(!S||S.phase!=='after'||busy)return;const t=S.turn;if(S.cpu&&!isCpu(t)&&canAgain().includes(S.cpu.t)&&cpuWants(0)){doAgain(S.cpu.t);return}keepUndo();advance();store();render();if(S.phase==='over')snd('clap')},
+  nexth(){if(S.phase!=='hole')return;keepUndo();nextHole();store();render()},mul(){if(!canMul()||busy)return;keepUndo();again(S.turn);store();render()},
+  agn(){const L=canAgain().filter(i=>!isCpu(i));if(!L.length||busy)return;if(L.length===1)return doAgain(L[0]);dlg(`<h3>Who’s calling it?</h3><div class="row">${L.map(i=>`<button data-a="by" data-v="${i}">${esc(S.names[i])} (${S.ag[i]} left)</button>`).join('')}</div><div class="row"><button data-a="close">Never mind</button></div>`)},
+  by(b){$('ovl').innerHTML='';doAgain(+b.dataset.v)},
+  undo(){if(!undo.length||busy)return;halt();const was=S.phase==='over';do S=JSON.parse(undo.pop());while(S.cpu&&S.turn===S.cpu.t&&S.phase==='aim'&&undo.length);if(was){H=H.filter(g=>g.id!==S.id);ls.set('gf.history',H)}store();render()},
+  mute(){ls.set('dice.mute',!muted());if(muted()&&ac)ac.suspend();else wake();render()},
+  show(b){const g=H.find(x=>x.id===b.dataset.v);if(g)dlg(`<h3>${wonT(g)}</h3><p class="mut" style="margin-bottom:12px">${esc(cname(g.crs))}, ${g.crs[0]}, ${day(g.at)}${g.cpu?`, ${LV[g.cpu.lv]} computer`:''}</p>${cardT(g)}${statT(g)}${Luck.game(g.names,g.lu)}<details style="padding:0"><summary>Shot by shot</summary>${logT(g)}</details><div class="row"><button class="pri" data-a="close">Close</button><button data-a="del" data-v="${esc(g.id)}">Delete this round</button></div>`)},
+  del(b){if(b.dataset.ok){H=H.filter(g=>g.id!==b.dataset.v);ls.set('gf.history',H);$('ovl').innerHTML='';render();toast('Round deleted')}else{b.dataset.ok=1;b.textContent='Tap again to delete'}},
+  close(){$('ovl').innerHTML='';think()},
+  exp(){const f=new File([JSON.stringify({app:'golf-dice',v:1,history:H,time:timeLog()})],`golf-dice-${new Date().toLocaleDateString('en-CA')}.json`,{type:'application/json'}),dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('Backup saved')};
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')dl()});else dl()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ovl').innerHTML)A.close()});
+document.addEventListener('input',e=>{const m=/^n([0-3])$/.exec(e.target.id);if(m){D.names[m[1]]=e.target.value;ls.set('gf.setup',D)}});
+document.addEventListener('change',async e=>{if(e.target.dataset.cu!=null){D.cu[+e.target.dataset.cu]=e.target.value;ls.set('gf.setup',D)}
+  if(e.target.id==='imp'&&e.target.files[0]){try{let d=JSON.parse(await e.target.files[0].text());if(d.app==='dice-games')d=d.golf||{};const n=takeIn(d);render();toast(n?`${n} round${n===1?'':'s'} added`:'Nothing new in that backup')}catch(x){toast('That isn’t a Golf Dice backup')}}});
+function render(still){const on=tab==='game'&&!!S;document.body.className=on?'on':'';
+  $('nav').innerHTML=`<button data-a="home">${IC('home')}Home</button>`+[['game',S?'Game':'Setup','game'],...(S?[['card','Card','card']]:[]),['rec','Records','rec'],['rules','Rules','rules']].map(([k,t,i])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${IC(i)}${t}</button>`).join('');
+  if(tab==='card'&&!S)tab='game';$('app').innerHTML=tab==='game'?(S?play():setup()):tab==='card'?card():tab==='rec'?records():rules();if(on)paint();else minis();if(still!==1)think()}
+{const g=ls.get('gf.game');if(g&&g.v===1&&Array.isArray(g.pl)&&Array.isArray(g.board)&&g.phase!=='over')S=g;else if(g)ls.set('gf.game',null);if(new URLSearchParams(location.search).get('tab')==='rec')tab='rec'}
+new ResizeObserver(()=>{if(tab==='game'&&S)paint()}).observe($('app'));
+/*TEST*/render();if(document.fonts)document.fonts.ready.then(()=>{baseK='';if(S&&tab==='game')paint()});
+}
+</script>
+</body>
+</html>

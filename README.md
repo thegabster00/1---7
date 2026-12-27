@@ -1,6 +1,6 @@
 # 1 - 7
 
-Every dice sport in one app: football, basketball, baseball and boxing. The home screen is a magazine cover written from your last game.
+Every dice sport in one app: football, basketball, baseball, boxing and golf. The home screen is a magazine cover written from your last game.
 
 ## Install on iPhone or iPad
 
@@ -16,15 +16,16 @@ Unfinished games don't move. Football's hours, season and custom squares aren't 
 
 - `index.html`: the home screen (Games, Records, Settings)
 - `shared.js`: the shared sound switch and player names
-- `football/`, `basketball/`, `baseball/`, `boxing/`: each game, with its own rules, look and sounds
+- `football/`, `basketball/`, `baseball/`, `boxing/`, `golf/`: each game, with its own rules, look and sounds
 - `football/online.html`: online football, made from `football/index.html` by running `python3 online/build.py` inside `football/`
 - `boxing/sim.js`: plays thousands of fights with the rules in `boxing/index.html` and prints the odds. Run `node boxing/sim.js 500 6` after changing the rules
+- `golf/sim.js`: plays rounds with the courses and rules in `golf/index.html`, from careless to very careful. Run `node golf/sim.js 1` after changing the board, clubs or courses
 - `sw.js`: offline caching. Raise the number in `V` when sounds, icons or fonts change
 - `fonts/`: Archivo, under the SIL Open Font License (`fonts/OFL.txt`)
 
 ## Storage
 
-Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball, `bx.` boxing. Shared settings use `dice.`.
+Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball, `bx.` boxing, `gf.` golf. Shared settings use `dice.`.
 
 ## Adding a sport
 
@@ -89,3 +90,14 @@ All public domain (CC0), trimmed and re-encoded.
 - Crowd: [G29-44-Fight Crowd Yelling](https://freesound.org/people/craigsmith/sounds/438404/) by craigsmith
 - Knockdown: [Body Hitting Stage](https://freesound.org/people/genel/sounds/395025/) by genel
 - Dice: [Rolling Dice](https://freesound.org/people/qubodup/sounds/189321/) by qubodup
+
+### Golf sounds
+
+All trimmed. All are CC0 unless noted.
+
+- Shots: [golf ball hits](https://freesound.org/s/622414/) by fluctuating_frequency
+- Putts: [Golf Ball Putt](https://freesound.org/s/119451/) by lmbubec
+- In the hole: [Minigolf putt, right into the hole!](https://freesound.org/s/512505/) by pfranzen
+- Water: [Water splash 5](https://freesound.org/s/164596/)
+- Clapping: [Golf Crowd Applauds](https://freesound.org/s/479967/) by craigsmith
+- Cheering and unhappy crowd: the same files as baseball. Dice: the same file as boxing

@@ -53,7 +53,7 @@ th+th,td+td{padding-left:10px!important}
 td{text-align:right;padding:11px 0;border-bottom:1px solid var(--rule);font-size:17px;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 td:first-child{font-weight:700;font-size:19px;white-space:normal;overflow-wrap:anywhere;padding-right:8px;line-height:1.15}
-.links{display:flex;flex-wrap:wrap;gap:0 22px;padding-top:6px}
+.links{display:flex;flex-wrap:wrap;gap:0 clamp(9px,2.8vw,22px);padding-top:6px}
 .links a,.lk{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--red)}
 .set{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--rule);padding:clamp(8px,1.6dvh,16px) 0;min-height:60px}
 .set:first-child{border-top-color:var(--ink)}
@@ -85,9 +85,9 @@ input[type=file]:focus-visible+.b{outline:3px solid var(--red);outline-offset:3p
 <script src="shared.js"></script>
 <script>
 {
-const APPV='2 (Dec 26)';
+const APPV='3 (Dec 27)';
 // To add a sport: put its folder next to this file, then add a line here and its files to sw.js.
-const SPORTS=[{k:'football',n:'Football',url:'football/?local=1'},{k:'basketball',n:'Basketball',url:'basketball/'},{k:'baseball',n:'Baseball',url:'baseball/'},{k:'boxing',n:'Boxing',url:'boxing/'}];
+const SPORTS=[{k:'football',n:'Football',url:'football/?local=1'},{k:'basketball',n:'Basketball',url:'basketball/'},{k:'baseball',n:'Baseball',url:'baseball/'},{k:'boxing',n:'Boxing',url:'boxing/'},{k:'golf',n:'Golf',url:'golf/'}];
 const READY=SPORTS.filter(s=>!s.soon),{get,set,PRE,hist,key}=DICE;
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let view='games',tt;
@@ -98,6 +98,7 @@ const WORD='M50 0V-141H165V-466H50V-581Q86 -584 128 -600Q170 -616 210 -640Q250 -
 const L='fill="none" stroke="#fff" stroke-width="2.6"';
 const stitch=()=>[-1,1].map(s=>[[-26,24],[-13.5,19.2],[0,17.5],[13.5,19.2],[26,24]].map(([y,q])=>[-1,1].map(d=>`<path d="M${s*q} ${y}l${d*6.5} ${Math.sign(y)*4}" ${L}/>`).join('')).join('')).join('');
 const BALL={
+  golf:()=>`<circle r="44" fill="var(--red)"/>${[[0,0,1],[17,0,6],[32,3,12]].flatMap(([d,o,n])=>Array.from({length:n},(_,i)=>{const t=(i+o/10)/n*6.283;return`<circle cx="${(d*Math.cos(t)).toFixed(1)}" cy="${(d*Math.sin(t)).toFixed(1)}" r="2.8" fill="#fff"/>`})).join('')}`,
   boxing:()=>`<g transform="rotate(-14)"><path d="M-22 20C-40 8-44-14-36-29C-27-46 12-49 29-36C44-24 42 2 27 20Z" fill="var(--red)"/><path d="M-22 25H27V42Q2 48-22 42Z" fill="var(--red)"/><path d="M-37-8C-22-15-4-13 2-3C6 6-4 12-20 8M-13 34H18" ${L} stroke-linecap="round"/></g>`,
   baseball:()=>`<circle r="44" fill="var(--red)"/><g clip-path="url(#bc)"><path d="M-31-38Q-4 0-31 38M31-38Q4 0 31 38" ${L}/>${stitch()}</g>`,
   basketball:()=>`<circle r="44" fill="var(--red)"/><g clip-path="url(#bc)"><path d="M-44 0H44M0-44V44M-33-34Q-6 0-33 34M33-34Q6 0 33 34" ${L}/></g>`,
@@ -109,8 +110,14 @@ function draw(){const a=document.querySelector('.art');if(!a)return;const W=a.cl
 
 const live=s=>{const g=get(PRE[s.k]+'.game');return g&&typeof g==='object'&&g.phase&&g.phase!=='over'&&Array.isArray(g.score)?g:null};
 const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+// Golf counts the other way: strokes over or under par, and the lowest wins.
+const rel=(g,t)=>(Array.isArray(g.cards)&&Array.isArray(g.cards[t])?g.cards[t]:[]).slice(0,g.n).reduce((a,x,i)=>a+(x?x-(+(g.pars||[])[i]||0):0),0);
+function golfHead(g){const w=g.win||0,n=String(g.names[w]),s=(g.st||[])[w]||{};if(s.ace)return'Hole in one!';
+  if(g.names.length<2){const r=rel(g,0);return r<0?`${-r} under par`:r?'Back to the driving range':'Right on par'}
+  if(g.po)return'Playoff thriller';const d=Math.min(...g.score.filter((_,t)=>t!==w))-g.score[w];
+  if(g.cpu&&g.cpu.t===w)return'The computer takes the trophy';if(d<=1)return'Won by one stroke';if(d>=(g.n>9?8:g.n>3?6:4))return'A golfing lesson';return key(n)==='you'?'You take the win':`${n} takes the win`}
 // The headline comes from what happened in the game.
-function headline(k,g){const w=g.score[0]>g.score[1]?0:1,a=+g.score[w],b=+g.score[1-w],d=a-b,cpu=g.cpu&&g.cpu.t===w,ln=Array.isArray(g.line)?g.line.map(x=>(x||[]).length):[0,0];
+function headline(k,g){if(k==='golf')return golfHead(g);const w=g.score[0]>g.score[1]?0:1,a=+g.score[w],b=+g.score[1-w],d=a-b,cpu=g.cpu&&g.cpu.t===w,ln=Array.isArray(g.line)?g.line.map(x=>(x||[]).length):[0,0];
   if(k==='boxing'){const r=+g.rd||1;
     if(g.how==='KO')return r===1?'First-round knockout':cpu?'The computer lands the big one':'Lights out!';
     if(g.how==='TKO')return'Three times down';
@@ -130,13 +137,13 @@ function headline(k,g){const w=g.score[0]>g.score[1]?0:1,a=+g.score[w],b=+g.scor
   if(d>=({football:21,basketball:18,baseball:7})[k])return'Total blowout';
   const n=String(g.names[w]);return key(n)==='you'?'You take the win':`${n} takes the win`}
 // A boxing stoppage has no real score, so say how it ended.
-const line=g=>{const w=+g.score[0]>=+g.score[1]?0:1;if(g.win>=0&&/^(KO|TKO|ARMS)$/.test(g.how))return`${g.names[g.win]} beat ${g.names[1-g.win]}, ${g.how==='KO'?'KO':'TKO'} in round ${+g.rd}`;return`${g.names[w]} ${+g.score[w]}, ${g.names[1-w]} ${+g.score[1-w]}`};
+const line=(g,k)=>{if(k==='golf')return g.names.map((n,t)=>[n,rel(g,t),t===g.win?0:1]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(([n,r])=>`${n} ${r?r>0?'+'+r:'−'+-r:'even'}`).join(', ');const w=+g.score[0]>=+g.score[1]?0:1;if(g.win>=0&&/^(KO|TKO|ARMS)$/.test(g.how))return`${g.names[g.win]} beat ${g.names[1-g.win]}, ${g.how==='KO'?'KO':'TKO'} in round ${+g.rd}`;return`${g.names[w]} ${+g.score[w]}, ${g.names[1-w]} ${+g.score[1-w]}`};
 function cover(){
   const all=READY.flatMap(s=>hist(s.k).map(g=>({s,g}))).sort((x,y)=>(+y.g.at||0)-(+x.g.at||0)),last=all[0];
   const going=READY.map(s=>({s,g:live(s)})).filter(x=>x.g).sort((x,y)=>(+y.g.at||0)-(+x.g.at||0))[0];
   let s,h,sub,btn='Play';
-  if(going&&(!last||(+going.g.at||0)>(+last.g.at||0))){s=going.s;h='To be continued';sub=line(going.g)}
-  else if(last){s=last.s;h=headline(s.k,last.g);sub=line(last.g)}
+  if(going&&(!last||(+going.g.at||0)>(+last.g.at||0))){s=going.s;h='To be continued';sub=line(going.g,s.k)}
+  else if(last){s=last.s;h=headline(s.k,last.g);sub=line(last.g,s.k)}
   else{s=READY[2];h='Roll the first dice';sub='Pick a game and play'}
   if(live(s))btn='Resume';
   $('main').className='cover';
@@ -148,7 +155,7 @@ function cover(){
 /* ---------- records across every sport ---------- */
 function records(){
   const P={},C={};let n=0;
-  for(const s of READY)for(const g of hist(s.k)){n++;const w=+g.score[0]>+g.score[1]?0:1;
+  for(const s of READY)for(const g of hist(s.k)){n++;if(g.names.length<2)continue;const w=s.k==='golf'?g.win:+g.score[0]>+g.score[1]?0:1;
     if(g.cpu){const u=1-g.cpu.t,c=C[s.k]=C[s.k]||[0,0];c[w===u?0:1]++;continue}
     g.names.forEach((nm,t)=>{const p=P[key(nm)]=P[key(nm)]||{n:nm,at:0,w:0,l:0,s:{}};if((+g.at||0)>=p.at){p.n=nm;p.at=+g.at||0}const c=p.s[s.k]=p.s[s.k]||[0,0];if(w===t){c[0]++;p.w++}else{c[1]++;p.l++}})}
   const wl=c=>c?`${c[0]}–${c[1]}`:'<span aria-label="no games">·</span>',L=Object.values(P).sort((a,b)=>b.w-a.w||a.l-b.l||a.n.localeCompare(b.n));
@@ -156,7 +163,7 @@ function records(){
   let ms=0;for(const s of READY)ms+=+((get(PRE[s.k]+'.time')||{}).ms)||0;const m=Math.round(ms/6e4),hrs=m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`;
   const c=Object.values(C).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
   $('main').className='';
-  $('main').innerHTML=`<h1 class="ttl">Records</h1><div class="list" tabindex="0" aria-label="Records">${n?`<table><thead><tr><th scope="col">Wins–losses</th>${READY.map(s=>`<th scope="col"><span aria-hidden="true">${{football:'Foot',basketball:'Bask',baseball:'Base',boxing:'Box'}[s.k]}</span><span class="sr">${s.n}</span></th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${L.map(p=>row(p.n,p.s,p.w,p.l)).join('')}${c[0]+c[1]?row('You vs computer',C,...c):''}</tbody></table>`:'<p class="empty">No finished games yet. Finish a game in any sport and it shows up here. Use the same name in every sport and your wins add up.</p>'}
+  $('main').innerHTML=`<h1 class="ttl">Records</h1><div class="list" tabindex="0" aria-label="Records">${n?`<table><thead><tr><th scope="col">Wins–losses</th>${READY.map(s=>`<th scope="col"><span aria-hidden="true">${{football:'Foot',basketball:'Bask',baseball:'Base',boxing:'Box',golf:'Golf'}[s.k]}</span><span class="sr">${s.n}</span></th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${L.map(p=>row(p.n,p.s,p.w,p.l)).join('')}${c[0]+c[1]?row('You vs computer',C,...c):''}</tbody></table>`:'<p class="empty">No finished games yet. Finish a game in any sport and it shows up here. Use the same name in every sport and your wins add up.</p>'}
   </div><div class="links">${READY.map(s=>`<a href="${s.url}${s.url.includes('?')?'&':'?'}tab=rec">${s.n}</a>`).join('')}</div><p class="foot">${n} game${n===1?'':'s'} finished, ${hrs} played</p>`}
 
 /* ---------- settings and backup ---------- */
