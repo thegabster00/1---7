@@ -38,16 +38,19 @@ nav button{border:0;border-bottom:3px solid transparent;min-height:52px;padding:
 nav button[aria-current=true]{color:var(--ink);font-weight:700;border-color:var(--red)}
 @media(min-width:680px){nav{justify-content:center;gap:44px}}
 /* setup */
-.lbl{display:block;font-weight:700;margin:18px 0 6px}
+.lbl{display:block;font-weight:700;margin:12px 0 5px}
 input:not([type=file]){width:100%;min-height:48px;padding:6px 0;font-size:20px;font-weight:700;border:0;border-bottom:2px solid var(--ink);background:none;border-radius:0;outline-offset:4px}
 input::placeholder{color:#767676;font-weight:500}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .seg button{border-right-width:0}.seg button:last-child{border-right-width:2px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.go{width:100%;min-height:60px;margin-top:24px;font-size:22px}
+.go{width:100%;min-height:56px;margin-top:16px;font-size:22px}
 .poster{display:block;width:calc(100% + 40px);margin:0 -20px;background:var(--red)}
 .set .wrap{padding-top:0}.set h1{font-size:clamp(56px,18.5vw,124px);padding-top:calc(16px + var(--top));margin:0 -20px;padding-left:20px;background:var(--red);color:#fff}
+.tap{cursor:pointer}.pk{width:100%;text-align:left;padding:5px 9px}.pk b{display:block;font-size:17px;font-weight:900;font-stretch:75%;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk small{font-size:14px;font-weight:500;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+.mugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-top:14px}.mugs button{padding:0 0 9px;text-align:center;display:flex;flex-direction:column}.mugs svg{display:block;width:100%;background:#dedede;margin-bottom:6px}.mugs b{font-weight:900;font-stretch:75%;font-size:17px;line-height:1.05;padding:0 4px}.mugs [aria-pressed=true]{outline:4px solid var(--red);outline-offset:-2px}
+.who{font-size:14px;line-height:1.1;color:var(--mut);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the fight: exactly one screen */
 .on .wrap{max-width:560px;padding:calc(8px + var(--top)) calc(10px + var(--r)) 0 calc(10px + var(--l))}
 .play{height:calc(100dvh - 68px - var(--top) - var(--bot));display:flex;flex-direction:column;gap:8px}
@@ -172,28 +175,46 @@ function limb(p,q,r,s,bulge=0){const L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=[(q[
 // Elbow or knee between two points; side picks which way it bends. Too far apart just means a straight limb.
 function bend(p,q,a,b,side){const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.min(Math.hypot(dx,dy)||1,a+b-.5),k=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-k*k)),D=Math.hypot(dx,dy)||1,u=[dx/D,dy/D];return[p[0]+u[0]*k-u[1]*h*side,p[1]+u[1]*k+u[0]*h*side]}
 const deg=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
-// look: {trunk, trim, glove, beard}. hurt: level 0-3 for h, b, a.
+const SKULL='M-12-1C-15-17-3-20 3-19C11-18 13-11 12.500-5L17 3Q17 5 13 5.500L14 9L12 11Q13 17 6 18Q-1 18-5 11Q-11 9-12-1Z',CROP='M-13-1C-16-19-3-22 4-21C11-20 13-15 12-11Q5-14 0-12Q-2-6-5-6L-6 1L-11 2Z';
+const HAIR={short:CROP,buzz:CROP,afro:'M-12 4C-22-6-19-27 0-28C15-29 19-18 13-10Q5-14 0-12Q-2-6-5-6L-6 1Z',flat:'M-12 1L-15-20L-12-23L12-24L13-11Q5-14 0-12Q-2-6-5-6L-6 1Z',long:'M-7 12Q-17 14-17 2C-20-20-5-25 4-24C13-23 15-16 13-10Q5-14 0-12Q-2-6-4-6L-5 4Z',spike:'M-12 2L-18-8L-14-10L-17-19L-9-18L-8-27L0-21L7-28L9-20L16-19L12-10Q5-14 0-12Q-2-6-5-6L-6 1Z',
+  pony:CROP+'M-12-12C-24-18-31-4-25 14C-22 6-20-4-11-5Z',braids:CROP+'M-13-10C-22-8-20 8-25 20L-19 21C-15 10-16 2-10-2ZM-10-4C-15 6-12 14-15 24L-9 23C-7 12-9 4-6 0Z'};
+const BEARD={full:'M-4 3L-2 9Q5 10 13 8L14 10L12 12Q13 19 6 20Q-3 19-6 10Z',big:'M-5 2L-2 9Q5 10 13 8L15 10L14 14Q14 25 4 25Q-5 22-7 9Z',goat:'M6 8.500Q10 7 14 8.500L14 10L12 12Q13 19 7 19Q3 18 5 13Z',tash:'M6 10Q7 6.500 14 7L15 10Q10 8.500 6 10Z',light:'M-5 5Q-3 13 3 15L12 13Q13 18 6 18.500Q-2 18-6 10Z'};
+function face(k,l){const f=l>1?RED:l?'url(#hatch)':'',hc=k.hc||INK,open=k.beard==='full'||k.beard==='big'||k.beard==='goat';
+  return `${k.hair==='pony'||k.hair==='braids'?`<path d="${HAIR[k.hair]}" fill="${hc}" stroke="${INK}" stroke-width="1.5"/>`:''}<path d="${SKULL}" fill="${INK}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><path d="${SKULL}" fill="${k.skin||'#fff'}"/>${f?`<path d="${SKULL}" fill="${f}"/>`:''}
+    ${k.beard?`<path d="${BEARD[k.beard]}" fill="${hc}"/>`:''}<path d="M7 11.500L12.500 11" stroke="${open?'#fff':INK}" stroke-width="1.7" stroke-linecap="round"/>${k.hair?`<path d="${HAIR[k.hair]}" fill="${hc}"${k.hair==='buzz'?' opacity=".62"':hc===INK?'':` stroke="${INK}" stroke-width="1.8"`}/>`:''}${k.band?`<path d="M-13-9Q0-17 13-12L13-7Q0-11-13-4Z" fill="${RED}" stroke="${INK}" stroke-width="1.5"/>`:''}
+    <path d="M-6 0Q-9-4-5-5Q-2-4-4 2Z" fill="${k.skin||'#fff'}" stroke="${INK}" stroke-width="1.5"/>${l>2?`<path d="M5-5l5 5m0-5l-5 5" stroke="${INK}" stroke-width="2"/>`:`<path d="M5-5.500L12-3.500" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M8-1.500L11-1" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`}`}
+// look: {trunk, trim, glove, skin, hair, hc hair colour, beard, band, top, w build, h height}. hurt: level 0-3 for h, b, a.
 function boxer(P,look,hurt={h:0,b:0,a:0}){
-  const fill=l=>l>1?RED:l?'url(#hatch)':'#fff',group=(ds,f)=>`<path d="${ds.join('')}" fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="${ds.join('')}" fill="#fff"/>${f==='#fff'?'':`<path d="${ds.join('')}" fill="${f}"/>`}`,ln=(d,w=1.8)=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const L=Math.hypot(P.hip[0]-P.neck[0],P.hip[1]-P.neck[1]),u=[(P.hip[0]-P.neck[0])/L,(P.hip[1]-P.neck[1])/L],v=[u[1],-u[0]],at=(x,y)=>[P.neck[0]+u[0]*y*L/61+v[0]*x,P.neck[1]+u[1]*y*L/61+v[1]*x];
+  const W=look.w||1,skin=look.skin||'#fff',fill=l=>l>1?RED:l?'url(#hatch)':'',group=(ds,f)=>`<path d="${ds.join('')}" fill="${INK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="${ds.join('')}" fill="${skin}"/>${!f?'':`<path d="${ds.join('')}" fill="${f}"/>`}`,ln=(d,w=1.8)=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const L=Math.hypot(P.hip[0]-P.neck[0],P.hip[1]-P.neck[1]),u=[(P.hip[0]-P.neck[0])/L,(P.hip[1]-P.neck[1])/L],v=[u[1],-u[0]],at=(x,y)=>[P.neck[0]+u[0]*y*L/61+v[0]*x*W,P.neck[1]+u[1]*y*L/61+v[1]*x*W];
   const sf=at(17-P.tw*13,13),sb=at(-15+P.tw*30,14);
   const leg=(foot,hx)=>{const h=at(hx,66),an=[foot[0]-3,foot[1]-11],k=bend(h,an,47,45,-1),b0=toward(k,an,.5),flat=foot[1]>-3||P.hip[1]<-40;
     const boot=`<g transform="translate(${P2(foot)})${flat?'':' rotate(-62)'}"><path d="M-10-14H4Q7-7 17-5Q21-3 20 0H-10Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-10 0H20" stroke="#fff" stroke-width="1.6"/></g>`;
     const mid=toward(h,k,.62);
-    return group([limb(h,k,14,9,1.5),limb(k,an,9.5,5.5,2.5)],'#fff')+`<path d="${limb(b0,an,7.5,6)}" fill="${INK}" stroke="${INK}" stroke-width="3"/>`+boot+`<path d="${limb(h,mid,16.5,16.5,1)}" fill="${look.trunk}" stroke="${INK}" stroke-width="3"/><path d="M${P2(toward(h,mid,.1))}L${P2(toward(h,mid,1.15))}" stroke="${look.trim}" stroke-width="4"/>`};
+    return group([limb(h,k,14,9,1.5),limb(k,an,9.5,5.5,2.5)],'')+`<path d="${limb(b0,an,7.5,6)}" fill="${INK}" stroke="${INK}" stroke-width="3"/>`+boot+`<path d="${limb(h,mid,16.5,16.5,1)}" fill="${look.trunk}" stroke="${INK}" stroke-width="3"/><path d="M${P2(toward(h,mid,.1))}L${P2(toward(h,mid,1.15))}" stroke="${look.trim}" stroke-width="4"/>`};
   const arm=(s,hand,back)=>{const e=bend(s,hand,34,34,P.up>.5&&!back?-1:1),a=deg(e,hand),w=toward(e,hand,.78);
-    return group([limb(s,e,12.5,8,1.5),limb(e,w,8.5,6,2)],fill(hurt.a))+ln(`M${P2(toward(s,e,.42))}l${R1((e[0]-s[0])*.22)} ${R1((e[1]-s[1])*.22)}`)+
+    return group([limb(s,e,12.5*W,8*W,1.5),limb(e,w,8.5*W,6,2)],fill(hurt.a))+ln(`M${P2(toward(s,e,.42))}l${R1((e[0]-s[0])*.22)} ${R1((e[1]-s[1])*.22)}`)+
     `<g transform="translate(${P2(hand)}) rotate(${R1(a)})${Math.abs(a)>90?' scale(1 -1)':''}"><path d="M-16-7.500H-8V7.500H-16Z" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M-9-9C-4-15 13-16 17-6C20 3 15 12 5 12H-9Z" fill="${look.glove}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/><path d="M-6-9C-2-17 8-17 10-10C11-6 6-4 1-5" fill="${look.glove}" stroke="${look.glove===INK?'#fff':INK}" stroke-width="2" stroke-linecap="round"/><path d="M4 5C9 6 13 4 15 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/></g>`};
   const c=(x,y)=>P2(at(x,y)),torso=`M${c(-6,-6)}L${c(6,-6)}Q${c(9,2)} ${c(19,6)}Q${c(27,14)} ${c(22,28)}Q${c(17,42)} ${c(15,62)}L${c(-13,62)}Q${c(-15,44)} ${c(-22,28)}Q${c(-27,12)} ${c(-17,6)}Q${c(-8,2)} ${c(-6,-6)}Z`,k=P.tw*3;
-  const lines=ln(`M${c(3+k,12)}Q${c(3+k,20)} ${c(3+k,27)}M${c(-15,24)}Q${c(-6,31)} ${c(3+k,26)}Q${c(12,31)} ${c(19,24)}`)+ln(`M${c(3+k,33)}L${c(3,56)}M${c(-6,38)}Q${c(3,41)} ${c(11,38)}M${c(-6,47)}Q${c(3,50)} ${c(11,47)}`,1.5);
-  const hd=`<g transform="translate(${P2(P.head)}) rotate(${R1(P.tilt)}) scale(1.12)"><path d="M-12-1C-15-17-3-20 3-19C11-18 13-11 12.500-5L17 3Q17 5 13 5.500L14 9L12 11Q13 17 6 18Q-1 18-5 11Q-11 9-12-1Z" fill="${INK}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/><path d="M-12-1C-15-17-3-20 3-19C11-18 13-11 12.500-5L17 3Q17 5 13 5.500L14 9L12 11Q13 17 6 18Q-1 18-5 11Q-11 9-12-1Z" fill="#fff"/><path d="M-12-1C-15-17-3-20 3-19C11-18 13-11 12.500-5L17 3Q17 5 13 5.500L14 9L12 11Q13 17 6 18Q-1 18-5 11Q-11 9-12-1Z" fill="${fill(hurt.h)}"/>
-    ${look.beard?`<path d="M-4 3L-2 9Q5 10 13 8L14 10L12 12Q13 19 6 20Q-3 19-6 10Z" fill="${INK}"/><path d="M7 11H13" stroke="#fff" stroke-width="1.4"/>`:`<path d="M-13-1C-16-19-3-22 4-21C11-20 13-15 12-11Q5-14 0-12Q-2-6-5-6L-6 1L-11 2Z" fill="${INK}"/><path d="M7 11.500L12.500 11" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`}
-    <path d="M-6 0Q-9-4-5-5Q-2-4-4 2Z" fill="#fff" stroke="${INK}" stroke-width="1.5"/>${hurt.h>2?`<path d="M5-5l5 5m0-5l-5 5" stroke="${INK}" stroke-width="2"/>`:`<path d="M5-5.500L12-3.500" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M8-1.500L11-1" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`}</g>`;
+  const top=look.top?`<path d="M${c(-13,4)}Q${c(-9,15)} ${c(3,16)}Q${c(11,14)} ${c(12,4)}L${c(19,6)}Q${c(27,14)} ${c(22,31)}L${c(-21,31)}Q${c(-27,12)} ${c(-17,6)}Z" fill="${look.top}" stroke="${INK}" stroke-width="2"/>`:'',lines=(look.top?'':ln(`M${c(3+k,12)}Q${c(3+k,20)} ${c(3+k,27)}M${c(-15,24)}Q${c(-6,31)} ${c(3+k,26)}Q${c(12,31)} ${c(19,24)}`))+ln(`M${c(3+k,33)}L${c(3,56)}M${c(-6,38)}Q${c(3,41)} ${c(11,38)}M${c(-6,47)}Q${c(3,50)} ${c(11,47)}`,1.5);
+  const hd=`<g transform="translate(${P2(P.head)}) rotate(${R1(P.tilt)}) scale(1.12)">${face(look,hurt.h)}</g>`;
   const belt=`<path d="M${c(-15,55)}L${c(16,55)}L${c(17,63)}L${c(-16,63)}Z" fill="${look.trim}" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>`,seat=`<path d="M${c(-15,60)}L${c(16,60)}L${c(18,76)}L${c(-17,76)}Z" fill="${look.trunk}"/>`;
-  return leg(P.fb,-6)+leg(P.ff,7)+seat+`<path d="${limb(at(0,2),toward(at(0,2),P.head,.8),8,7.5)}" fill="#fff" stroke="${INK}" stroke-width="2.6"/>`+group([torso],fill(hurt.b))+lines+belt+(P.up>.5?arm(sf,P.hf)+arm(sb,P.hb,1)+hd:P.tw>.5?arm(sf,P.hf)+hd+arm(sb,P.hb,1):hd+arm(sf,P.hf)+arm(sb,P.hb,1))}
-const HATCH=`<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="2.6" height="6" fill="${RED}"/></pattern>`;
-const LOOK=[{trunk:INK,trim:'#fff',glove:INK},{trunk:'#fff',trim:RED,glove:RED,beard:1}];
-const APPV='2 (Dec 26)',PN={h:'head',b:'body',a:'arms'},LV=['Rookie','Pro','Champion'],NOISE=[14,5,0];
+  return leg(P.fb,-6)+leg(P.ff,7)+seat+`<path d="${limb(at(0,2),toward(at(0,2),P.head,.8),8*W,7.5*W)}" fill="${skin}" stroke="${INK}" stroke-width="2.6"/>`+group([torso],fill(hurt.b))+lines+top+belt+(P.up>.5?arm(sf,P.hf)+arm(sb,P.hb,1)+hd:P.tw>.5?arm(sf,P.hf)+hd+arm(sb,P.hb,1):hd+arm(sf,P.hf)+arm(sb,P.hb,1))}
+const HATCH=`<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.8" height="6" fill="${RED}"/></pattern>`;
+const LOOK=[{trunk:INK,trim:'#fff',glove:INK,hair:'short'},{trunk:'#fff',trim:RED,glove:RED,beard:'full'}]; // no boxer picked
+/* ---------- the famous boxers ---------- */
+// Looks only: every boxer plays by the same rules with the same points.
+// id, full name, name in the ring, skin tone 0-3, hair, beard, trunks, trim (k black, w white, r red), and anything extra.
+const BOXERS=[
+  ['ali','Muhammad Ali','Ali',2,'short','','w','k',{h:1.03}],['tyson','Mike Tyson','Tyson',3,'buzz','','k','k',{h:.96,w:1.14}],['frazier','Joe Frazier','Frazier',3,'short','full','r','w',{h:.96,w:1.08}],['foreman','George Foreman','Foreman',3,'afro','tash','r','k',{h:1.04,w:1.12}],
+  ['louis','Joe Louis','Louis',2,'short','','k','w',{h:1.01}],['marciano','Rocky Marciano','Marciano',0,'short','','k','r',{h:.95,w:1.1}],['robinson','Sugar Ray Robinson','Robinson',2,'long','tash','w','k',{h:.99,w:.95}],['leonard','Sugar Ray Leonard','Leonard',2,'afro','','w','r',{h:.98,w:.95}],
+  ['hagler','Marvin Hagler','Hagler',3,'','goat','k','r',{h:.97,w:1.04}],['hearns','Thomas Hearns','Hearns',3,'afro','goat','w','r',{h:1.05,w:.9}],['duran','Roberto Durán','Durán',1,'long','full','w','k',{h:.95,w:1.02}],['chavez','Julio César Chávez','Chávez',1,'long','','r','w',{h:.95,band:1}],
+  ['delahoya','Oscar De La Hoya','De La Hoya',1,'short','','w','r',{h:.99,w:.96}],['holyfield','Evander Holyfield','Holyfield',3,'flat','tash','k','w',{h:1.02,w:1.08}],['jones','Roy Jones Jr.','Jones Jr.',2,'buzz','','r','k',{h:1}],['mayweather','Floyd Mayweather','Mayweather',2,'','light','k','w',{h:.96,w:.94}],
+  ['pacquiao','Manny Pacquiao','Pacquiao',1,'long','goat','r','w',{h:.93,w:.96}],['canelo','Canelo Álvarez','Canelo',0,'short','light','w','r',{h:.95,w:1.08,red:1}],['fury','Tyson Fury','Fury',0,'','big','w','k',{h:1.09,w:1.08}],['usyk','Oleksandr Usyk','Usyk',0,'buzz','tash','k','w',{h:1.03}],
+  ['inoue','Naoya Inoue','Inoue',0,'spike','','k','r',{h:.93,w:.97}],['laila','Laila Ali','Laila Ali',2,'pony','','w','k',{h:.99,w:.9,top:'w'}],['shields','Claressa Shields','Shields',3,'braids','','r','k',{h:.96,w:.93,top:'r'}],['taylor','Katie Taylor','Taylor',0,'pony','','k','w',{h:.93,w:.88,top:'k'}]
+].map(([id,full,name,sk,hair,beard,t,m,x])=>{const C={k:INK,w:'#fff',r:RED};return{id,full,name,look:{skin:['#fff','#dadada','#a8a8a8','#7f7f7f'][sk],hair,beard,trunk:C[t],trim:m===t?'#fff':C[m],h:x.h,w:x.w,band:x.band,hc:x.red?RED:'',top:x.top&&C[x.top]}}});
+const BX=Object.fromEntries(BOXERS.map(b=>[b.id,b])),lookOf=(id,i)=>BX[id]?{...BX[id].look,glove:LOOK[i].glove}:LOOK[i]; // gloves always show the corner
+const APPV='3 (Dec 27)',PN={h:'head',b:'body',a:'arms'},LV=['Rookie','Pro','Champion'],NOISE=[14,5,0];
 const HOW={DEC:'on the judges’ cards',KO:'by knockout',TKO:'by TKO, three knockdowns in a round',ARMS:'by TKO, both arms gone'}; // ARMS: only in fights from the first version
 
 /* ---------- state and saving ---------- */
@@ -201,16 +222,18 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const $=id=>document.getElementById(id),app=$('app'),ovl=$('ovl');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o)),key=n=>String(n).trim().toLowerCase().replace(/\s+/g,' ');
 let S=null,tab='game',undo=[],timer=0,busy=false,run=0;
-let D=Object.assign({mode:'two',names:['',''],n:6,lv:1,app:null},ls.get('bx.setup')||{});
+let D=Object.assign({mode:'two',names:['',''],n:6,lv:1,app:null,box:['ali','frazier']},ls.get('bx.setup')||{});
 const ST=()=>({jt:0,jl:0,pt:0,pl:0,hd:0,bd:0,blk:0,ctr:0,kd:0,th:0,tb:0,ta:0}); // jabs (1 die) and power (2 dice) thrown and landed; t+part: damage taken there
-const nm=t=>S.names[t],who=()=>(S.turn+S.rd+1)%2,cpuIs=t=>!!S.cpu&&S.cpu.t===t,cards=()=>S.cards.reduce((a,c)=>[a[0]+c[0],a[1]+c[1]],[0,0]);
+// In the ring they go by the boxer's name, unless nobody picked one or both picked the same.
+const ringName=(g,t)=>{const b=BX[(g.box||[])[t]];return b&&g.box[0]!==g.box[1]?b.name:g.names[t]},fullName=(g,t)=>{const b=BX[(g.box||[])[t]];return b?`${g.names[t]} (${b.name})`:g.names[t]};
+const nm=t=>ringName(S,t),who=()=>(S.turn+S.rd+1)%2,cpuIs=t=>!!S.cpu&&S.cpu.t===t,cards=()=>S.cards.reduce((a,c)=>[a[0]+c[0],a[1]+c[1]],[0,0]);
 const say=(t,k)=>S.log.push({t,k:k||'',r:S.rd});
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
 const keepUndo=()=>{undo.push(JSON.stringify(S));if(undo.length>200)undo.shift()};
 function store(){S.score=S.phase==='over'&&S.how!=='DEC'?[+(S.win===0),+(S.win===1)]:cards();syncHist();ls.set('bx.game',S)}
-function syncHist(){const i=H.findIndex(g=>g.id===S.gid);if(S.phase==='over'){const r=copy({id:S.gid,at:S.at,names:S.names,score:S.score,win:S.win,how:S.how,rd:S.rd,n:S.n,cards:S.cards,st:S.st,log:S.log,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined});if(i<0)H.push(r);else H[i]=r;ls.set('bx.history',H)}
+function syncHist(){const i=H.findIndex(g=>g.id===S.gid);if(S.phase==='over'){const r=copy({id:S.gid,at:S.at,names:S.names,score:S.score,win:S.win,how:S.how,rd:S.rd,n:S.n,cards:S.cards,box:S.box,st:S.st,log:S.log,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined});if(i<0)H.push(r);else H[i]=r;ls.set('bx.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('bx.history',H)}}
-function start(o){undo=[];run++;busy=false;S={sv:2,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names:o.names,n:o.n,app:o.app,cpu:o.cpu,rd:1,turn:0,F:[FTR(),FTR()],cards:[],score:[0,0],st:[ST(),ST()],log:[],phase:'aim',two:false,blk:false,set:false,cnt:0,down:-1,cnr:0,win:-1,how:''};
+function start(o){undo=[];run++;busy=false;S={sv:2,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names:o.names,box:o.box,n:o.n,app:o.app,cpu:o.cpu,rd:1,turn:0,F:[FTR(),FTR()],cards:[],score:[0,0],st:[ST(),ST()],log:[],phase:'aim',two:false,blk:false,set:false,cnt:0,down:-1,cnr:0,win:-1,how:''};
   say('Round 1','k');ls.set('bx.game',S);tab='game';snd('bell');render()}
 
 /* ---------- the fight, step by step ---------- */
@@ -263,7 +286,7 @@ function think(){clearTimeout(timer);if(!S||!S.cpu||S.phase==='over'||tab!=='gam
 const CALM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,look=i=>{const f=S.F[i];return{h:lvl(f,'h'),b:lvl(f,'b'),a:lvl(f,'a')}};
 const X=[123,267],FLOOR=222;
 let crowd='';{let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;for(let r=0;r<21;r++)for(let i=-14;i<34;i++){const x=i*20+(r%2)*10+rnd()*6,y=-510+r*30+rnd()*6;crowd+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}a7 8 0 1 1 .1 0zm-11 24q0-20 11-20t11 20z"/>`}}
-const place=(i,p,l,dx=0)=>`<g transform="translate(${R1(X[i]+(i?-dx:dx))} ${FLOOR})${i?' scale(-1 1)':''}"><ellipse cx="${P2([p.hip[0],1])}" rx="46" ry="6" fill="${INK}" opacity=".18"/>${boxer(p,LOOK[i],l)}</g>`.replace(/cx="(\S+) \S+"/,'cx="$1" cy="2"');
+const place=(i,p,l,dx=0)=>`<g transform="translate(${R1(X[i]+(i?-dx:dx))} ${FLOOR})${i?' scale(-1 1)':''}"><ellipse cx="${P2([p.hip[0],1])}" rx="46" ry="6" fill="${INK}" opacity=".18"/><g transform="scale(${lookOf(S.box[i],i).h||1})">${boxer(p,lookOf(S.box[i],i),l)}</g></g>`.replace(/cx="(\S+) \S+"/,'cx="$1" cy="2"');
 const rest=i=>S.phase==='over'?(S.win===i?'win':S.how==='DEC'?'tired':'down'):S.phase==='count'&&S.down===i?(S.cnt?'knee':'down'):S.phase==='corner'?'tired':'guard';
 const lie=i=>rest(i)==='down'?24:0; // a fallen fighter slides in so the head stays in view
 function ring(){const rope=(y,c)=>`<path d="M-300 ${y}H700" stroke="${INK}" stroke-width="7"/><path d="M-300 ${y}H700" stroke="${c}" stroke-width="4"/>`,post=x=>`<path d="M${x-6} 96h12v106h-12z" fill="${INK}"/><path d="M${x-10} 104h20v14h-20zM${x-10} 134h20v14h-20zM${x-10} 164h20v14h-20z" fill="${RED}" stroke="${INK}" stroke-width="2"/>`;
@@ -301,7 +324,7 @@ function fightScene(f,was,my,hit,done){const a=f.a,d=1-a,el=[$('b0'),$('b1')],fx
     if(e<total)requestAnimationFrame(step);else{fx.innerHTML='';done()}})(t0)}
 
 /* ---------- the fight screen ---------- */
-function hudV(){const c=cards(),a=who(),side=i=>{const f=S.F[i];return `<div class="${S.phase==='aim'&&a===i?'me':''}"><h2>${esc(nm(i))}</h2>${PARTS.map(p=>`<div class="hp${lvl(f,p)>1?' r':''}"><span>${PN[p][0].toUpperCase()+PN[p].slice(1)}</span><i style="--w:${100*f.hp[p]/MAX[p]}%"></i><b>${f.hp[p]}</b></div>`).join('')}</div>`};
+function hudV(){const c=cards(),a=who(),side=i=>{const f=S.F[i];return `<div class="${S.phase==='aim'&&a===i?'me':''}"><h2>${esc(nm(i))}</h2>${nm(i)===S.names[i]?'':`<p class="who">${esc(S.names[i])}</p>`}${PARTS.map(p=>`<div class="hp${lvl(f,p)>1?' r':''}"><span>${PN[p][0].toUpperCase()+PN[p].slice(1)}</span><i style="--w:${100*f.hp[p]/MAX[p]}%"></i><b>${f.hp[p]}</b></div>`).join('')}</div>`};
   return `${side(0)}<div class="mid">${S.phase==='over'?'Final':`Round ${S.rd}${S.rd>S.n?'':'/'+S.n}`}<b>${c[0]}–${c[1]}</b>${S.phase==='aim'?`Punch ${S.turn+1}/${TURNS*2}`:''}</div>${side(1)}`}
 const lastWords=()=>{const L=S.log,e=L[L.length-1];return !e?'':/ is down!$/.test(e.t)?e.t:/^Round \d+(,|$)/.test(e.t)&&L.length>1&&S.turn===0?`Round ${S.rd}`:e.t};
 function hud(){const h=document.querySelector('.hud');if(h)h.innerHTML=hudV();const c=document.querySelector('.cap');if(c)c.textContent=lastWords()}
@@ -325,34 +348,39 @@ const fight=()=>`<div class="play"><div class="hud">${hudV()}</div><div class="r
 
 /* ---------- setup ---------- */
 function setup(){const cpu=D.mode==='cpu',ap=D.app==null?cpu:D.app,seg=(k,o,v)=>`<div class="seg">${o.map(([x,t])=>`<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${String(x)===String(v)}">${t}</button>`).join('')}</div>`,z={h:0,b:0,a:0};
-  const inp=(i,l,ph)=>`<div><label class="lbl" for="n${i}">${l}</label><input id="n${i}" maxlength="12" autocomplete="off" list="past" value="${esc(D.names[i])}" placeholder="${ph}"></div>`;
-  return `<h1>Boxing Dice</h1><svg class="poster" viewBox="0 0 390 212" aria-hidden="true"><defs>${HATCH}</defs><path d="M0 196H390V212H0Z" fill="${INK}"/><g transform="translate(118 200)">${boxer(POSE.cross,LOOK[0],z)}</g><g transform="translate(290 200) scale(-1 1)">${boxer(POSE.hitH,LOOK[1],z)}</g></svg>
-  <div style="margin-top:18px">${seg('mode',[['two','Two players'],['cpu','vs Computer']],D.mode)}</div>
-  <div class="vs">${inp(0,cpu?'Your name':'Black gloves',cpu?'You':'Fighter 1')}${cpu?`<div><span class="lbl">Red gloves</span><p style="font-size:20px;padding:10px 0;border-bottom:2px solid var(--rule)">Computer</p></div>`:inp(1,'Red gloves','Fighter 2')}</div>
+  const inp=(i,l,ph)=>`<div><label class="lbl" for="n${i}">${l}</label><input id="n${i}" maxlength="12" autocomplete="off" list="past" value="${esc(D.names[i])}" placeholder="${ph}"></div>`,pk=i=>{const b=BX[D.box[i]];return `<div><span class="lbl" style="margin-top:0">${cpu?i?'Computer':'You':i?'Red gloves':'Black gloves'}</span><button class="pk" data-a="pick" data-v="${i}"><b>${b?esc(b.full):'Random boxer'}</b><small>Change</small></button></div>`};
+  return `<h1>Boxing Dice</h1><svg class="poster" viewBox="0 0 390 212" aria-hidden="true"><defs>${HATCH}</defs><path d="M0 196H390V212H0Z" fill="${INK}"/>${[0,1].map(i=>{const k=lookOf(D.box[i],i),q=k.h||1;return `<g class="tap" data-a="pick" data-v="${i}" transform="translate(${i?288:102} 200) scale(${i?-q*.92:q*.92} ${q*.92})">${boxer(POSE.guard,k,z)}</g>`}).join('')}<text x="195" y="120" text-anchor="middle" font-size="44" font-weight="900" fill="#fff" style="font-stretch:75%">VS</text></svg>
+  <div style="margin-top:14px">${seg('mode',[['two','Two players'],['cpu','vs Computer']],D.mode)}</div>
+  <div class="vs" style="margin-top:14px">${pk(0)}${pk(1)}</div>
+  <div class="vs">${inp(0,cpu?'Your name':'Player 1',cpu?'You':'Player 1')}${cpu?'':inp(1,'Player 2','Player 2')}</div>
   <datalist id="past">${[...new Map([...H.flatMap(g=>g.names.filter((_,t)=>!g.cpu||g.cpu.t!==t)),...(window.DICE&&DICE.names?DICE.names():[])].map(n=>[key(n),n])).values()].slice(0,30).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   ${cpu?`<span class="lbl">Skill</span>${seg('lv',LV.map((x,i)=>[i,x]),D.lv)}`:''}
   <span class="lbl">Rounds</span>${seg('n',[[3,'3'],[6,'6'],[10,'10']],D.n)}
   <span class="lbl">Dice</span>${seg('app',[[false,'Our own'],[true,'App rolls']],ap)}
   <button class="red go" data-a="start">Fight</button>`}
 
+const mug=k=>`<svg viewBox="-25 -29 50 50" aria-hidden="true"><path d="M-22 36Q-20 21-7 18V8H8V18Q22 21 24 36Z" fill="${k.skin||'#fff'}" stroke="${INK}" stroke-width="2.6"/>${face(k,0)}</svg>`;
+function picker(i){const T=(id,pic,t)=>`<button data-a="box" data-v="${i},${id}" aria-pressed="${D.box[i]===id}">${pic}<b>${esc(t)}</b></button>`;
+  dlg(`<h3>${i?'Red':'Black'} gloves</h3><p class="mut">Just for looks. Everyone fights the same.</p><div class="mugs">${T('random','<svg viewBox="-25 -29 50 50" aria-hidden="true"><text y="14" text-anchor="middle" font-size="48" font-weight="900" fill="'+RED+'">?</text></svg>','Random')}${BOXERS.map(b=>T(b.id,mug(b.look),b.full)).join('')}</div><div class="row"><button data-a="close">Close</button></div>`)}
+
 /* ---------- stats and records ---------- */
-function hurtMap(s,i){const mx=Math.max(1,...PARTS.map(p=>s['t'+p])),h={};for(const p of PARTS){const k=s['t'+p]/mx;h[p]=!s['t'+p]?0:k>.6?2:k>.2?1:0}return `<svg viewBox="-75 -206 150 214" aria-hidden="true"><defs>${HATCH}</defs><g${i?' transform="scale(-1 1)"':''}>${boxer(POSE.guard,LOOK[i],h)}</g></svg>`}
+function hurtMap(s,i,id){const mx=Math.max(1,...PARTS.map(p=>s['t'+p])),h={};for(const p of PARTS){const k=s['t'+p]/mx;h[p]=!s['t'+p]?0:k>.6?2:k>.2?1:0}return `<svg viewBox="-75 -206 150 214" aria-hidden="true"><defs>${HATCH}</defs><g${i?' transform="scale(-1 1)"':''}>${boxer(POSE.guard,lookOf(id,i),h)}</g></svg>`}
 function statsOf(g){const[a,b]=g.st,pc=(l,t)=>`${l} of ${t}`,R=[['Knockdowns',x=>x.kd],['1 die, landed',x=>pc(x.jl,x.jt)],['2 dice, landed',x=>pc(x.pl,x.pt)],['Damage to the head',x=>x.hd],['Damage to the body',x=>x.bd],['Counters',x=>x.ctr],['Blocks used',x=>x.blk]];
-  return `<h3>Damage taken</h3><div class="maps">${[0,1].map(t=>`<div>${hurtMap(g.st[t],t)}<b>${esc(g.names[t])}</b><p class="mut">Head ${g.st[t].th}, body ${g.st[t].tb}, arms ${g.st[t].ta}</p></div>`).join('')}</div>
-  <h3>Punches</h3><table class="cmp"><tbody><tr><td>${esc(g.names[0])}</td><td></td><td>${esc(g.names[1])}</td></tr>${R.map(([n,f])=>`<tr><td>${f(a)}</td><td>${n}</td><td>${f(b)}</td></tr>`).join('')}</tbody></table>
-  ${g.cards.length?`<h3>Judges’ card</h3><div style="overflow-x:auto"><table><thead><tr><th>Round</th>${g.cards.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${[0,1].map(t=>`<tr><td>${esc(g.names[t])}</td>${g.cards.map(c=>`<td>${c[t]}</td>`).join('')}<td><b>${g.cards.reduce((x,c)=>x+c[t],0)}</b></td></tr>`).join('')}</tbody></table></div>`:''}`}
+  return `<h3>Damage taken</h3><div class="maps">${[0,1].map(t=>`<div>${hurtMap(g.st[t],t,(g.box||[])[t])}<b>${esc(fullName(g,t))}</b><p class="mut">Head ${g.st[t].th}, body ${g.st[t].tb}, arms ${g.st[t].ta}</p></div>`).join('')}</div>
+  <h3>Punches</h3><table class="cmp"><tbody><tr><td>${esc(ringName(g,0))}</td><td></td><td>${esc(ringName(g,1))}</td></tr>${R.map(([n,f])=>`<tr><td>${f(a)}</td><td>${n}</td><td>${f(b)}</td></tr>`).join('')}</tbody></table>
+  ${g.cards.length?`<h3>Judges’ card</h3><div style="overflow-x:auto"><table><thead><tr><th>Round</th>${g.cards.map((_,i)=>`<th>${i+1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${[0,1].map(t=>`<tr><td>${esc(ringName(g,t))}</td>${g.cards.map(c=>`<td>${c[t]}</td>`).join('')}<td><b>${g.cards.reduce((x,c)=>x+c[t],0)}</b></td></tr>`).join('')}</tbody></table></div>`:''}`}
 const logOf=g=>`<ul class="log">${g.log.slice().reverse().map(e=>`<li class="${e.k}"><span>R${e.r}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`;
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),howT=g=>g.how==='DEC'?`Decision ${g.score[g.win]}–${g.score[1-g.win]}`:`${g.how==='KO'?'KO':'TKO'}, round ${g.rd}`;
 function records(){const P={};for(const g of H.slice().sort((a,b)=>a.at-b.at))g.names.forEach((n,t)=>{const c=g.cpu&&g.cpu.t===t;if(c)return;const p=P[key(n)]=P[key(n)]||{w:0,l:0,ko:0,kd:0,cw:0,cl:0};p.n=n;const w=g.win===t;if(g.cpu){p[w?'cw':'cl']++}else{p[w?'w':'l']++;if(w&&g.how!=='DEC')p.ko++}p.kd+=g.st[t].kd});
   const L=Object.values(P).sort((a,b)=>b.w-a.w||a.l-b.l);
   return `<h1>Records</h1>${L.length?`<table><thead><tr><th>Fighter</th><th>W–L</th><th>KOs</th><th>Downs</th><th>vs CPU</th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.n)}</b></td><td>${p.w}–${p.l}</td><td>${p.ko}</td><td>${p.kd}</td><td>${p.cw}–${p.cl}</td></tr>`).join('')}</tbody></table>`:'<p>No finished fights yet. Use the same name each time and your record builds up here.</p>'}
-  ${H.length?`<h3>Past fights</h3><div class="gl">${H.slice().sort((a,b)=>b.at-a.at).map(g=>`<button data-a="show" data-v="${esc(g.id)}"><b>${esc(g.names[g.win])} beat ${esc(g.names[1-g.win])}</b><span>${howT(g)}, ${day(g.at)}</span></button>`).join('')}</div>`:''}
+  ${H.length?`<h3>Past fights</h3><div class="gl">${H.slice().sort((a,b)=>b.at-a.at).map(g=>`<button data-a="show" data-v="${esc(g.id)}"><b>${esc(fullName(g,g.win))} beat ${esc(fullName(g,1-g.win))}</b><span>${howT(g)}, ${day(g.at)}</span></button>`).join('')}</div>`:''}
   <h3>Hours logged</h3><p id="hrs">${hours()}</p>
   ${window.SNDB?'':`<h3>Backup</h3><p class="mut">Records live on this device only. Restoring a file adds any fights this device doesn’t have.</p><div class="row"><button class="pri" data-a="exp">Save a backup</button><label class="btn" for="imp">Restore</label><input class="sr" id="imp" type="file" accept=".json,application/json"></div>`}`}
 // A backup comes from a file, so every value is checked and rebuilt before it's shown.
 function cleanGame(g){const N=(v,m=1e6)=>Number.isFinite(+v)?Math.max(0,Math.min(m,Math.round(+v))):0,s=(v,n)=>String(v==null?'':v).slice(0,n),two=f=>[0,1].map(f);
   if(!g||!g.id||!Array.isArray(g.names)||!Array.isArray(g.score)||!Array.isArray(g.st)||!HOW[g.how]||![0,1].includes(g.win))return null;const sc=two(t=>N(g.score[t]));if(!(sc[g.win]>sc[1-g.win]))return null;
-  return{id:s(g.id,40),at:N(g.at,9e15)||Date.now(),names:two(t=>s(g.names[t],14)||'Fighter'),score:sc,win:g.win,how:g.how,rd:N(g.rd,99),n:[3,6,10].includes(g.n)?g.n:6,cards:(Array.isArray(g.cards)?g.cards:[]).slice(0,60).map(c=>two(t=>N((c||[])[t],10))),
+  return{id:s(g.id,40),at:N(g.at,9e15)||Date.now(),names:two(t=>s(g.names[t],14)||'Fighter'),score:sc,win:g.win,how:g.how,rd:N(g.rd,99),n:[3,6,10].includes(g.n)?g.n:6,box:two(t=>BX[(g.box||[])[t]]?g.box[t]:''),cards:(Array.isArray(g.cards)?g.cards:[]).slice(0,60).map(c=>two(t=>N((c||[])[t],10))),
     st:two(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);const v=g.st[t]||{};if(v.ta==null)o.ta=N(v.tl)+N(v.tr);return o}),log:(Array.isArray(g.log)?g.log:[]).slice(0,2000).map(e=>({t:s(e&&e.t,200),k:e&&e.k==='k'?'k':'',r:N(e&&e.r,99)})),...(g.cpu?{cpu:{t:g.cpu.t?1:0,lv:N(g.cpu.lv,2)}}:{})}}
 // Adds a backup's fights to the ones here (the 1 - 7 home screen's Restore uses this too).
 function takeIn(d){if(d.app!=='boxing-dice'||!Array.isArray(d.history))throw 0;const ids=new Set(H.map(g=>g.id));let n=0;for(const x of d.history){const g=cleanGame(x);if(g&&!ids.has(g.id)){H.push(g);ids.add(g.id);n++}}ls.set('bx.history',H);if(d.time&&+d.time.ms>timeLog().ms)ls.set('bx.time',{...timeLog(),ms:+d.time.ms});return n}
@@ -366,11 +394,12 @@ function rules(){const sec=(t,a,o)=>`<details${o?' open':''}><summary>${t}</summ
   ${sec('The grid',['<b>H</b> is the head, <b>B</b> the body, <b>A</b> the arms.','<b>–</b> is a miss.','<b>C</b> means you got countered. You take 1 to the head, or 2 if you threw two dice.','<b>KD</b> is 3 to the head and a knockdown.'])}
   ${sec('1 die or 2?',['<b>1 die</b> lands more and rarely gets countered, but it’s light.','<b>2 dice</b> hits harder and can knock someone down, but you miss and get countered more.','Hurt or winded? Play it safe. Fresh or behind? Swing.'])}
   ${sec('The body map',['Head and body start at 10, arms at 6. In the red means a third or less left.','<b>Head</b> in the red: it’s harder to get up. At 0 you go down.','<b>Body</b> in the red: you’re winded, so two-dice punches do 1 less. At 0 you go down.','<b>Arms</b> in the red: you can’t block. At 0 you can only throw 1 die.'])}
+  ${sec('The boxers',['Pick from 24 famous boxers. It’s just for looks: everyone uses the same grid, the same points and the same rules.','Records go by the player’s name, not the boxer’s.'])}
   ${sec('Blocking',['One block each a round. Call it before the roll.','A head or body punch hits your arms instead, and a knockdown is stopped.','It’s used up even if the punch misses.'])}
   ${sec('Knockdowns',['You get 3 tries with one die to get up. You need 3 or higher the first time, 4 the second, 5 the third. Add 1 if your head is in the red. It’s never more than 6.','Get up, and your head and body go back to at least 3.','Miss all three and it’s a knockout. Three knockdowns in one round is a TKO.'])}
   ${sec('Rounds and judges',['Between rounds, your corner fixes one part: 2 back.','Fewer knockdowns wins the round, then more damage to the head and body. The winner gets 10 and the loser 9 or less.','If the cards are tied at the end, you fight extra rounds.'])}
   ${sec('Playing the computer',['Rookie, Pro and Champion change how well it decides. Its dice are always fair, and it calls its blocks without seeing your roll.'])}
-  <p class="mut" style="border-top:1px solid var(--ink);padding-top:14px">Every sound is a real recording from Freesound, public domain (CC0), trimmed. Bell: “Boxing Bell Signals” by Mateusz_Chenc. Punches: “boxing glove punches big various” by kyles. Crowd: “G29-44-Fight Crowd Yelling” by craigsmith. Knockdown: “Body Hitting Stage” by genel. Dice: “Rolling Dice” by qubodup. Version ${APPV}.</p>`}
+  <p class="mut" style="border-top:1px solid var(--ink);padding-top:14px">Every sound is a real recording from Freesound, public domain (CC0), trimmed. Bell: “Boxing Bell Signals” by Mateusz_Chenc. Punches: “boxing glove punches big various” by kyles. Crowd: “G29-44-Fight Crowd Yelling” by craigsmith. Knockdown: “Body Hitting Stage” by genel. Dice: “Rolling Dice” by qubodup.</p><p class="mut" style="margin-top:10px">A fan-made game. It isn’t affiliated with or endorsed by any boxer. Version ${APPV}.</p>`}
 
 /* ---------- hours logged: counts only while the app is on screen ---------- */
 const TICK=5000;let seen=0;const timeLog=()=>{const t=ls.get('bx.time');return t&&t.ms>=0?t:{ms:0,since:Date.now()}};
@@ -395,10 +424,12 @@ const mine=()=>S&&S.phase==='aim'&&!busy;
 const A={
   home(){location.href='../'},tab(b){tab=b.dataset.v;run++;busy=false;render();scrollTo(0,0)},
   set(b){const k=b.dataset.k,v=b.dataset.v;D[k]=k==='mode'?v:JSON.parse(v);keep()},
-  start(){const cpu=D.mode==='cpu',n=D.names.map(x=>x.trim());ls.set('bx.setup',D);const N=cpu?[n[0]||'You','Computer']:[n[0]||'Fighter 1',n[1]||'Fighter 2'];if(key(N[0])===key(N[1])){toast('Give each fighter a different name');return}
-    start({names:N,n:D.n,app:D.app==null?cpu:D.app,cpu:cpu?{t:1,lv:D.lv}:null});scrollTo(0,0)},
+  start(){const cpu=D.mode==='cpu',n=D.names.map(x=>x.trim());ls.set('bx.setup',D);const N=cpu?[n[0]||'You','Computer']:[n[0]||'Player 1',n[1]||'Player 2'];if(key(N[0])===key(N[1])){toast('Give each player a different name');return}
+    const pool=BOXERS.map(b=>b.id).filter(b=>!D.box.includes(b)),draw=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+    start({names:N,box:D.box.map(b=>b==='random'?draw():b),n:D.n,app:D.app==null?cpu:D.app,cpu:cpu?{t:1,lv:D.lv}:null});scrollTo(0,0)},
   again(){start(S)},new(){S=null;ls.set('bx.game',null);undo=[];run++;busy=false;ovl.innerHTML='';tab='game';render()},
   quit(){dlg('<h3>Leave this fight?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="red" data-a="new">Leave it</button><button data-a="close">Keep fighting</button></div>')},
+  pick(b){picker(+b.dataset.v)},box(b){const[i,id]=b.dataset.v.split(',');D.box[i]=id;ovl.innerHTML='';keep()},
   two(b){if(!mine())return;S.two=b.dataset.v==='1';ls.set('bx.game',S);render()},blk(){if(!mine())return;S.blk=!S.blk;ls.set('bx.game',S);render()},
   go(b){if(!mine()||cpuIs(who()))return;keepUndo();S.two=b.dataset.v==='1';rollPunch(1)},
   def(b){if(!mine())return;keepUndo();S.blk=b.dataset.v==='1';rollPunch(1)},
@@ -407,7 +438,7 @@ const A={
   roll(){if(busy)return;if(S.phase==='count')roll([0],r=>plain(()=>count(r[0])));else if(mine())rollPunch()},
   undo(){if(!undo.length||busy)return;clearTimeout(timer);S=JSON.parse(undo.pop());store();render()},
   mute(){ls.set('dice.mute',!muted());if(muted()&&ac)ac.suspend();else wake();render()},
-  show(b){const g=H.find(x=>x.id===b.dataset.v);if(g)dlg(`<h3>${esc(g.names[g.win])} beat ${esc(g.names[1-g.win])}</h3><p class="mut">${howT(g)}, ${day(g.at)}${g.cpu?`, ${LV[g.cpu.lv]} computer`:''}</p>${statsOf(g)}<details><summary>Punch by punch</summary>${logOf(g)}</details><div class="row"><button class="pri" data-a="close">Close</button><button data-a="del" data-v="${esc(g.id)}">Delete this fight</button></div>`)},
+  show(b){const g=H.find(x=>x.id===b.dataset.v);if(g)dlg(`<h3>${esc(fullName(g,g.win))} beat ${esc(fullName(g,1-g.win))}</h3><p class="mut">${howT(g)}, ${day(g.at)}${g.cpu?`, ${LV[g.cpu.lv]} computer`:''}</p>${statsOf(g)}<details><summary>Punch by punch</summary>${logOf(g)}</details><div class="row"><button class="pri" data-a="close">Close</button><button data-a="del" data-v="${esc(g.id)}">Delete this fight</button></div>`)},
   del(b){if(b.dataset.ok){H=H.filter(g=>g.id!==b.dataset.v);ls.set('bx.history',H);ovl.innerHTML='';render();toast('Fight deleted')}else{b.dataset.ok=1;b.textContent='Tap again to delete'}},
   close(){ovl.innerHTML='';think()},
   exp(){const f=new File([JSON.stringify({app:'boxing-dice',v:1,history:H,time:timeLog()})],`boxing-dice-${new Date().toLocaleDateString('en-CA')}.json`,{type:'application/json'}),dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('Backup saved')};
@@ -421,7 +452,7 @@ function IC(k){return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9
 function render(){const on=tab==='game'&&!!S;document.body.className=(on?'on':'')+(tab==='game'&&!S?'set':'')+(busy?' busy':'');
   $('nav').innerHTML=(window.SNDB?'':'<button data-a="home">Home</button>')+[['game',S?'Fight':'Setup'],['stats','Stats'],['rec','Records'],['rules','Rules']].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${t}</button>`).join('');
   app.innerHTML=tab==='game'?(S?fight():setup()):tab==='stats'?`<h1>Stats</h1>${S?statsOf(S)+`<h3>Punch by punch</h3>${logOf(S)}${S.phase==='over'?'':'<div class="row"><button data-a="quit">Leave this fight</button></div>'}`:'<p>Start a fight and its stats show up here. Finished fights are on the Records tab.</p>'}`:tab==='rec'?records():rules();if(on)settle();think()}
-{const g=ls.get('bx.game');if(g&&g.sv===2&&Array.isArray(g.F))S=g;else if(g)ls.set('bx.game',null);if(new URLSearchParams(location.search).get('tab')==='rec')tab='rec'}
+{const g=ls.get('bx.game');if(g&&g.sv===2&&Array.isArray(g.F)){S=g;S.box=S.box||['','']}else if(g)ls.set('bx.game',null);if(new URLSearchParams(location.search).get('tab')==='rec')tab='rec'}
 render();
 }
 </script>
