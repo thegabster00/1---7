@@ -174,6 +174,10 @@ body{transition:background .3s}
  .play .tm{grid-template-columns:minmax(0,1fr);justify-items:center}.play .tm h2{max-width:100%}
  .play .res{grid-template-columns:repeat(4,auto);gap:0 9px;margin-top:4px}.play .res span{flex-direction:column-reverse;align-items:center;gap:0}.play .res b{font-size:20px}
  .play .mid{flex-direction:column;border:0;justify-content:center;text-align:center;gap:8px}.play .mid b{display:block;font-size:22px}}
+.lk{background:var(--panel);color:var(--ink);border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px 24px}.card .lk{padding:0}
+.lk p{margin:0;font-size:14px}.lkr>p{display:flex;justify-content:space-between;gap:10px}.lkr>p:first-child{font-size:16px}.lkr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lkr>p.lke{font-size:12px;color:var(--mut)}
+.lkbar{position:relative;height:8px;border-radius:8px;margin:10px 8px;background:var(--line)}.lkbar:before{content:'';position:absolute;left:50%;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--mut);opacity:.6}.lkbar i{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink)}
+.lkx{grid-column:1/-1}.lkx p+p{color:var(--mut);margin-top:4px}.lkl{list-style:none;margin:4px 0 0;padding:0}.lkl li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.lkl li:first-child{border:0}.lkl li span:last-child{white-space:nowrap;font-weight:700}
 </style>
 </head>
 <body>
@@ -225,7 +229,7 @@ const lenHint=v=>{if(!okT(v))return 'Type a score from 5 to 999';const n=tos(+v)
 // NBA teams (visual only): ESPN logo code, short name, team, primary and secondary colour.
 const TEAMS=[['atl','ATL','Atlanta Hawks','#E03A3E','#C1D32F'],['bos','BOS','Boston Celtics','#007A33','#BA9653'],['bkn','BKN','Brooklyn Nets','#111111','#FFFFFF'],['cha','CHA','Charlotte Hornets','#1D1160','#00788C'],['chi','CHI','Chicago Bulls','#CE1141','#111111'],['cle','CLE','Cleveland Cavaliers','#860038','#FDBB30'],['dal','DAL','Dallas Mavericks','#00538C','#B8C4CA'],['den','DEN','Denver Nuggets','#0E2240','#FEC524'],['det','DET','Detroit Pistons','#C8102E','#1D42BA'],['gs','GSW','Golden State Warriors','#1D428A','#FFC72C'],['hou','HOU','Houston Rockets','#CE1141','#C4CED4'],['ind','IND','Indiana Pacers','#002D62','#FDBB30'],['lac','LAC','LA Clippers','#C8102E','#1D428A'],['lal','LAL','Los Angeles Lakers','#552583','#FDB927'],['mem','MEM','Memphis Grizzlies','#5D76A9','#12173F'],['mia','MIA','Miami Heat','#98002E','#F9A01B'],['mil','MIL','Milwaukee Bucks','#00471B','#EEE1C6'],['min','MIN','Minnesota Timberwolves','#0C2340','#78BE20'],['no','NOP','New Orleans Pelicans','#0C2340','#C8102E'],['ny','NYK','New York Knicks','#006BB6','#F58426'],['okc','OKC','Oklahoma City Thunder','#007AC1','#EF3B24'],['orl','ORL','Orlando Magic','#0077C0','#C4CED4'],['phi','PHI','Philadelphia 76ers','#006BB6','#ED174C'],['phx','PHX','Phoenix Suns','#1D1160','#E56020'],['por','POR','Portland Trail Blazers','#E03A3E','#111111'],['sac','SAC','Sacramento Kings','#5A2D81','#63727A'],['sa','SAS','San Antonio Spurs','#111111','#C4CED4'],['tor','TOR','Toronto Raptors','#CE1141','#111111'],['utah','UTA','Utah Jazz','#002B5C','#F9A01B'],['wsh','WAS','Washington Wizards','#002B5C','#E31837']];
 const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set();
-const APPV='30 (Dec 25)';
+const APPV='31 (Dec 27)';
 
 /* ---------- state and saving ---------- */
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -238,13 +242,74 @@ const nm=t=>esc(S.names[t]),copy=o=>JSON.parse(JSON.stringify(o));
 const save=()=>ls.set('bd.game',S);
 function logo(ab){const t=TM[ab];if(!t)return '';
   return `<span class="lg${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)||window.claude?'':`<img src="https://a.espncdn.com/i/teamlogos/nba/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
+/* ---------- luck (the same code in football, basketball and baseball) ----------
+   Every roll is compared with what those dice were worth on average from that spot, so a smart choice isn't counted as luck, only the roll.
+   S.lu.a[t] = {n: rolls, s: how far above or below average they add up to, v: the variance}, S.lu.r = the rare streaks. Rolls erased by a
+   timeout or a challenge still happened, so they still count. Undo takes them back. */
+const Luck=(()=>{
+  const ONE=[1,2,3,4,5,6].map(c=>[c,1/6]),TWO=[2,3,4,5,6,7,8,9,10,11,12].map(c=>[c,(6-Math.abs(7-c))/36]),RARE=1/75;
+  const get=S=>S.lu||(S.lu={a:[{n:0,s:0,v:0},{n:0,s:0,v:0}],c:[{},{}],r:[],p:0,m:''});
+  const rate=(q,pr)=>Math.min(1,(q[1]*36/21+2*pr)/(q[0]+2));
+  // Start from the dice habits each name showed in their last game here.
+  const seed=S=>S.names.map(n=>{const k=String(n).trim().toLowerCase(),g=H.filter(g=>g.lu&&g.lu.h&&g.names.some(x=>x.trim().toLowerCase()===k)).sort((a,b)=>b.at-a.at)[0],h=g&&g.lu.h[g.names.findIndex(x=>x.trim().toLowerCase()===k)],o={};
+    for(const i in h||{}){const f=Math.min(1,60/(h[i][0]||1));o[i]=h[i].map(x=>x*f)}return o});
+  const habit=(h,N)=>{const o={};for(const i of ['g','r','k','f'])if(h&&Array.isArray(h[i]))o[i]=[0,1].map(j=>+Math.max(0,N(h[i][j])).toFixed(1));return o};
+  const Phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-d:d};
+  const pctOf=a=>a&&a.n>=5&&a.v>0?Math.max(1,Math.min(99,Math.round(100*Phi(a.s/Math.sqrt(a.v))))):null;
+  const word=p=>p==null?'Not enough rolls yet':p<=10?'Very unlucky':p<=30?'Unlucky':p<70?'About average':p<90?'Lucky':'Very lucky';
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return{ONE,TWO,
+    // A square was tapped in column c. 7 to 12 takes two dice; 1 to 6 could be either, unless the app rolled them (k dice). So how often this
+    // side has rolled two (judged by its 7s and up, for this kind of roll) sets how likely each was. Otherwise liking two dice would look like luck.
+    cols(S,t,id,c,k){if(k)return k===1?ONE:TWO;const L=get(S),h=(L.h||(L.h=seed(S)))[t],g=h.g||(h.g=[0,0]),pr=id==='g'?.5:rate(g,.5),q=h[id]||(h[id]=[0,0]);q[0]++;if(c>=7){q[1]++;return TWO.filter(x=>x[0]>=7).map(x=>[x[0],x[1]*36/21])}
+      const two=rate(q,pr),w=[1,2,3,4,5,6].map(i=>(1-two)/6+two*(i-1)/36),z=w.reduce((a,b)=>a+b,0);return w.map((x,i)=>[i+1,x/z])},
+    // The chance of an outcome on this roll. When it isn't clear how many dice were rolled, the likelier one, so odds are never oversold.
+    chance:(c,k,f)=>Math.max(...(k===1?[ONE]:k===2||c>=7?[TWO]:[ONE,TWO]).map(D=>D.reduce((a,[x,p])=>a+p*f(x),0))),
+    num:(c,k)=>k===2||c>=7?(6-Math.abs(7-c))/36:1/6,
+    // One roll by side t: what it was worth, and [value, chance] for everything it could have been.
+    add(S,t,val,dist){const m=dist.reduce((a,[v,p])=>a+v*p,0),q=get(S).a[t];q.n++;q.s+=val-m;q.v+=dist.reduce((a,[v,p])=>a+(v-m)*(v-m)*p,0)},
+    // Streaks: each of cs is [name, did it happen, its chance on this roll, words for n in a row]. Only the unlikely ones are kept.
+    streak(S,t,cs){const L=get(S),c=L.c[t];let best=null;
+      for(const [id,hit,p,say,same] of cs){let q=c[id];if(!hit){delete c[id];continue}
+        if(!q||q.w!==same)q=c[id]={n:0,p:1,w:same};q.n++;q.p*=Math.min(1,Math.max(p,1e-6));
+        if(q.n>1&&q.p<=(same?RARE/2:RARE)&&(!q.l||q.p<=q.l/2)&&(!best||q.p<best[0].p))best=[q,say]}
+      if(!best)return;const [q,say]=best,e={t,x:say(q.n),o:Math.round(1/q.p)},i=q.i!=null&&L.r[q.i]?q.i:L.r.length;
+      if(i<60){L.r[i]=e;q.i=i}q.l=q.p;L.p++;L.m=`${S.names[t]}: ${e.x}. Odds: 1 in ${e.o.toLocaleString()}`},
+    many:n=>['','','two','three','four','five','six','seven','eight','nine'][n]||String(n),
+    mark:S=>S&&S.lu?S.lu.p:0,
+    // Wait for a full-screen celebration to finish, or nobody would see it.
+    news(S,was,toast){if(S&&S.lu&&S.lu.p>was){const m=S.lu.m,go=()=>document.querySelector('.slam')?setTimeout(go,300):(toast(m),[...document.querySelectorAll('.toast')].pop()?.style.setProperty('z-index',999));setTimeout(go,900)}},
+    save:S=>S.lu?{a:S.lu.a.map(x=>({n:x.n,s:+x.s.toFixed(3),v:+x.v.toFixed(3)})),r:S.lu.r,h:(S.lu.h||[{},{}]).map(h=>habit(h,Number))}:null,
+    clean(l){if(!l||!Array.isArray(l.a))return null;const N=v=>Number.isFinite(+v)?+v:0;
+      return{a:[0,1].map(t=>{const x=l.a[t]||{};return{n:Math.max(0,N(x.n)),s:N(x.s),v:Math.max(0,N(x.v))}}),r:(Array.isArray(l.r)?l.r:[]).slice(0,60).filter(Boolean).map(e=>({t:e.t?1:0,x:String(e.x).slice(0,80),o:Math.max(1,Math.round(N(e.o)))})),h:[0,1].map(t=>habit((l.h||[])[t],N))}},
+    pctOf,word,
+    meter(name,a,many){const p=pctOf(a);return `<div class="lkr"><p><b>${esc(name)}</b><span>${word(p)}</span></p><div class="lkbar" role="meter" aria-label="Luck: ${esc(name)}, ${word(p)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p==null?50:p}">${p==null?'':`<i style="left:${p}%"></i>`}</div><p class="lke"><span>Unlucky</span><span>${p==null?'':`Better dice than ${p}% of ${many?'players':'games'}`}</span><span>Lucky</span></p></div>`},
+    list(r,names){return r.length?`<ul class="lkl">${r.map(e=>`<li><span>${names?`<b>${esc(names[e.t])}</b> `:''}${esc(e.x)}</span><span>1 in ${(+e.o).toLocaleString()}</span></li>`).join('')}</ul>`:''},
+    // The Stats tab and a finished game. Games from before this was added have nothing to show.
+    game(names,l){if(!l||!l.a||!(l.a[0].n+l.a[1].n))return '';const r=(l.r||[]).slice().sort((a,b)=>b.o-a.o);
+      return `<h3>Luck</h3><div class="lk">${[0,1].map(t=>this.meter(names[t],l.a[t])).join('')}<div class="lkx"><p><b>Rare streaks</b></p>${this.list(r,names)||'<p>None in this game. Streaks with odds of 1 in 75 or longer show up here.</p>'}</div></div>`},
+    // All of one name's games: gs = [[game, side], ...].
+    all(name,gs){const a={n:0,s:0,v:0},r=[];for(const [g,t] of gs)if(g.lu&&g.lu.a){const x=g.lu.a[t];a.n+=x.n;a.s+=x.s;a.v+=x.v;for(const e of g.lu.r||[])if(e.t===t)r.push(e)}
+      if(!a.n)return '';r.sort((x,y)=>y.o-x.o);return `<h3>Luck, all games</h3><div class="lk">${this.meter(name,a,1)}${r.length?`<div class="lkx"><p><b>Rarest streaks</b></p>${this.list(r.slice(0,5))}</div>`:''}</div>`}}})();
+const lkSame=(k,n,p,w)=>[k,true,p,x=>`${Luck.many(x)} ${n}s in a row (${w})`,n];
+const lkTry=(t,ok,p,a,b)=>Luck.add(S,t,ok?a:b,[[a,p],[b,1-p]]); // a roll with two endings: its chance, and what each is worth in points
+let nD=0; // how many black dice the app itself just rolled; 0 = real dice, so nobody knows
+function lkShot(s,w,b,v,lk){const o=S.off,nd=need(o),val=x=>worth(x,nd,!!lk),k=nD||(lk?lk.d:0);nD=0;let D,ch;
+  if(s!=='M'){const C=col(s);D=C.map(x=>[val(x),1/6]);ch=f=>C.filter(f).length/6}
+  else{const R=lk?[w]:[1,2,3,4,5,6],J=Luck.cols(S,o,'g',b,k),sq=(r,j)=>lk&&lk.k===j?'M':at(r-1,j-1)||'2';D=R.flatMap(r=>J.map(([j,p])=>[val(sq(r,j)),p/R.length]));ch=f=>R.reduce((a,r)=>a+Luck.chance(b,k,j=>f(sq(r,j))?1:0),0)/R.length}
+  Luck.add(S,o,val(v),D);const row=(id,f,t)=>[id,f(v),ch(f),n=>`${Luck.many(n)} ${t} in a row`];
+  Luck.streak(S,o,[row('3',x=>/^[34]A?$/.test(x),'made threes'),row('in',x=>/^[234]A?$/.test(x),'made baskets'),row('m',x=>x==='M','misses'),row('to',x=>/^(TO|D2|TECH)$/.test(x),'turnover rolls'),row('f',x=>/[FA]$/.test(x),'trips to the line'),
+    ...(s==='M'&&!lk?[lkSame('w',w,1/6,'white die')]:[]),...(s==='M'?[lkSame('b',b,Luck.num(b,k),'black dice')]:[])])}
+function lkFree(c){const o=S.off,k=nD;nD=0;Luck.add(S,o,FT[c-1],Luck.cols(S,o,'f',c,k).map(([j,p])=>[FT[j-1],p]));Luck.streak(S,o,[['ft',!FT[c-1],Luck.chance(c,k,j=>1-FT[j-1]),n=>`${Luck.many(n)} missed free throws in a row`]])}
+// Rebounds: once ties are rerolled, the offense wins 55 of 180. Both sides rolled.
+const lkReb=off=>{lkTry(S.off,off,55/180,1.5,0);lkTry(1-S.off,!off,125/180,0,-1.5)};
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
-function act(fn){if(!cAct)undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const was=S.phase,half=S.half,sc=S.score.slice(),st0=S.st.map(x=>({...x}));fx=null;fresh25='';fn();swing(sc,st0);syncHist();save();render();
+function act(fn){const lk0=Luck.mark(S);if(!cAct)undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const was=S.phase,half=S.half,sc=S.score.slice(),st0=S.st.map(x=>({...x}));fx=null;fresh25='';fn();swing(sc,st0);syncHist();save();render();
   const won=S.phase==='over'&&was!=='over',f=fx||{t:S.off,at:[19,25],end:'none',say:'',quiet:1};if(won)f.win=S.score[0]>S.score[1]?0:1;else if(S.half&&!half)f.half=1;
-  f.msgs=won?[]:news(sc);if(fx||won||f.half||f.msgs.length)play(f)}
+  f.msgs=won?[]:news(sc);if(fx||won||f.half||f.msgs.length)play(f);Luck.news(S,lk0,toast)}
 // A finished game is saved once; undoing past the final buzzer takes it back out.
 function syncHist(){if(!S)return;const i=H.findIndex(g=>g.id===S.gid);
-  if(S.phase==='over'){const rec=copy({id:S.gid,at:S.at,names:S.names,nba:S.nba,score:S.score,st:S.st,dice:S.dice,target:S.target,sv:S.sv,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined,shots:S.shots,court:S.court,win:S.score[0]>S.score[1]?0:1,log:S.log});
+  if(S.phase==='over'){const rec=copy({id:S.gid,at:S.at,names:S.names,nba:S.nba,score:S.score,st:S.st,dice:S.dice,lu:Luck.save(S),target:S.target,sv:S.sv,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined,shots:S.shots,court:S.court,win:S.score[0]>S.score[1]?0:1,log:S.log});
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('bd.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('bd.history',H)}}
 
@@ -284,7 +349,7 @@ function lock(w,d,k){const t=1-S.off;S.ch[t]--;S.st[t].cha++;S.lk[t].push(w);S.c
 const MOVE={cross:['Crossover','L'],step:['Step back','T']};
 function move(m){const o=S.off;S.mv[m][o]--;S.st[o][m==='cross'?'cx':'sx']++;S.mvc=m;S.fr=null;S.chip=null;S.noch=true;S.phase='shot';fx={t:o,at:[19,25],end:'none',say:MOVE[m][0].toUpperCase()+'!'};log(m==='cross'?'Crossover: driving for a layup':'Step back: pulling up for three',o)}
 // Steal: the defense rolls one die before the shot. 5-6 takes the ball, 1-2 gets beaten for a fast break, 3-4 play on.
-function steal(n){const o=S.off,t=1-o;S.ch[t]--;S.st[t].sta++;S.fr=null;S.noch=true;S.phase='shot';
+function steal(n){const o=S.off,t=1-o;Luck.add(S,t,n>=5?1.3:n<=2?-.4:0,[[1.3,1/3],[-.4,1/3],[0,1/3]]);S.ch[t]--;S.st[t].sta++;S.fr=null;S.noch=true;S.phase='shot';
   if(n>=5){S.st[t].stl++;fx={t:o,at:[28.5,25],end:'steal',say:'STOLEN!'};log(`Goes for the steal (rolled ${n}): got it!`,t,'score');S.d2=false;turnover();return}
   if(n<=2){log(`Goes for the steal (rolled ${n}): beaten, fast break for ${S.names[o]}`,t,'bad');S.fb=true;S.second=false;fx={t:o,at:[19,25],end:'none',say:'BEATEN!'};return}
   log(`Goes for the steal (rolled ${n}): no luck, play on`,t);fx={t:o,at:[19,25],end:'none',say:'NO STEAL'}}
@@ -299,7 +364,7 @@ function spot(s){const R=Math.random,r=s==='L'?1.5+R()*3.5:s==='M'?9+R()*11:25+R
   return [Math.min(45,5.3+r*Math.cos(a)),Math.max(2,Math.min(48,25+r*Math.sin(a)))].map(v=>+v.toFixed(1))}
 function shoot(s,w,b){const o=S.off,st=S.st[o],lk=s==='M'?S.chip:null,cov=!!lk&&lk.k===b,tag=lk?`Locked row ${w}, black ${b}`:s==='M'?`White ${w}, black ${b}`:`${S.mvc==='cross'?'Crossover layup':S.mvc==='step'?'Step-back three':'Fast-break '+SHOT[s].toLowerCase()} (rolled ${w||b})`,mc=S.mvc;
   const v=cov?'M':s==='M'?at(w-1,b-1):col(s)[(s==='L'?w:b)-1];
-  S.wd=null;S.rr=null;S.fr=null;S.d2=false;S.rr=copy({...S,log:[],dice:null});
+  lkShot(s,w,b,v,lk);S.wd=null;S.rr=null;S.fr=null;S.d2=false;S.rr=copy({...S,log:[],dice:null,lu:null});
   const hit=!!lk&&v==='M'; // any miss on a locked-down roll belongs to the defense
   if(w&&!lk)S.dice[o].w[w-1]++;if(b)S.dice[o].b[b-1]++;
   S.chip=null;S.mvc=null;S.noch=false;
@@ -324,7 +389,7 @@ const syncScore=()=>{for(let i=S.log.length-1;i>=0&&i>S.log.length-3;i--)S.log[i
 // Intentional foul: wipe out the basket just made; the shooter takes free throws instead,
 // as many as the basket was worth: 2, 3, or 4 on a custom 4-point square.
 const foulFT=f=>Math.max(2,Math.min(4,f.n));
-function foul(){const f=S.fr,ns=foulFT(f);fx={t:1-f.by,at:[19,25],end:'none',say:`FOUL! ${ns} SHOTS`};const d=f.by,keep={log:S.log.slice(0,f.ln+1),dice:S.dice,cu:S.cu,court:S.court};S=Object.assign(copy(f.rr),keep,{rr:null,fr:null,chip:null,mvc:null,phase:'ft',ft:{n:ns,i:0,made:0}});
+function foul(){const f=S.fr,ns=foulFT(f);fx={t:1-f.by,at:[19,25],end:'none',say:`FOUL! ${ns} SHOTS`};const d=f.by,keep={log:S.log.slice(0,f.ln+1),dice:S.dice,lu:S.lu,cu:S.cu,court:S.court};S=Object.assign(copy(f.rr),keep,{rr:null,fr:null,chip:null,mvc:null,phase:'ft',ft:{n:ns,i:0,made:0}});
   S.fo[d]--;S.st[d].inf++;S.st[S.off].fl++;log(`Intentional foul: basket wiped out, ${ns} free throws instead`,d)}
 function turnover(){const o=S.off;S.st[o].tov++;
   // Stolen and scored (custom square): the defense gets 2, then the offense has the ball again.
@@ -334,12 +399,12 @@ function turnover(){const o=S.off;S.st[o].tov++;
 function missed(s,hit,mc){if(hit){log('Shut down: the defense gets the ball',1-S.off);defBoard();return} // a lockdown miss has no rebound
   S.bd={hit:!!hit,mc:!!mc,erase:s!=='FT'&&!hit&&!mc&&S.to[S.off]>0};S.phase='board'}
 function defBoard(){S.st[1-S.off].dr++;end()}
-function free(c){const o=S.off,f=S.ft,g=FT[c-1];S.rr=null;S.fr=null;S.dice[o].b[c-1]++;f.i++;S.st[o].fta++;fx={t:o,at:[19,25],end:g?'in':'miss',say:g?'+1':'MISS',old:g?S.score[o]:null,fire:S.hot[o]>=3};
+function free(c){const o=S.off,f=S.ft,g=FT[c-1];lkFree(c);S.rr=null;S.fr=null;S.dice[o].b[c-1]++;f.i++;S.st[o].fta++;fx={t:o,at:[19,25],end:g?'in':'miss',say:g?'+1':'MISS',old:g?S.score[o]:null,fire:S.hot[o]>=3};
   log(`Free throw ${f.i} of ${f.n} (rolled ${c}): ${g?'good':'miss'}`,o,g?'score':'');
   if(g){f.made++;S.st[o].ftm++;const w=add(1);syncScore();if(w)return}
   if(f.i<f.n)return;S.ft=null;if(f.tech){start(o);return}if(g)end();else missed('FT')}
 // Timeout: go back to just before the roll, minus one timeout. The dice that were rolled still count in the dice stats.
-function timeout(){fx={t:S.off,at:[19,25],end:'none',say:'TIMEOUT'};const o=S.off,keep={log:S.log,dice:S.dice,cu:S.cu,court:S.court};S=Object.assign(copy(S.rr),keep,{rr:null,chip:null,noch:true,phase:'shot'});S.to[o]--;S.st[o].tou++;log('Timeout: erase it and roll again',o)}
+function timeout(){fx={t:S.off,at:[19,25],end:'none',say:'TIMEOUT'};const o=S.off,keep={log:S.log,dice:S.dice,lu:S.lu,cu:S.cu,court:S.court};S=Object.assign(copy(S.rr),keep,{rr:null,chip:null,noch:true,phase:'shot'});S.to[o]--;S.st[o].tou++;log('Timeout: erase it and roll again',o)}
 
 /* ---------- momentum ---------- */
 // S.mo runs from -100 (all the away team's) to 100 (all the home team's). Points, stops, steals and rebounds pull it a team's way,
@@ -501,8 +566,8 @@ const A={
   box(){act(boxOut)},
   chalNo(){S.phase='shot';render()},
   ft(b){act(()=>free(+b.dataset.k))},
-  oreb(){act(()=>{const o=S.off;S.st[o].or++;log('Offensive rebound: second chance',o);S.second=true;S.phase='shot';S.rr=null;S.chip=null})},
-  dreb(){act(()=>{log('Defensive rebound',1-S.off);defBoard()})},
+  oreb(){act(()=>{lkReb(true);const o=S.off;S.st[o].or++;log('Offensive rebound: second chance',o);S.second=true;S.phase='shot';S.rr=null;S.chip=null})},
+  dreb(){act(()=>{lkReb(false);log('Defensive rebound',1-S.off);defBoard()})},
   noTO(){act(turnover)},
   timeout(){act(timeout)},
   undo(){if(!undo.length)return;const c=S.court;S=JSON.parse(undo.pop());S.court=c;if(CALLS.includes(S.phase))S.phase='shot';syncHist();save();render()},
@@ -670,7 +735,7 @@ function stats(g){const s=t=>g.st[t],fl=flow(g),m=[0,1].map(t=>split(s(t),g.scor
     ['Turnover rate','Turnovers per possession',t=>n1(s(t).tov,s(t).ps),-1],['Offensive rebound rate','Own misses rebounded',t=>n1(s(t).or,s(t).or+s(1-t).dr),1],
     ['Longest run','Most points in a row',t=>fl.run[t],1],...(fl.half?[['First half','Points by halftime',t=>fl.half[t],1],['Second half','Points after halftime',t=>g.score[t]-fl.half[t],1]]:[])],num=v=>parseFloat(v);
   const head=c=>`<thead><tr><th></th>${c}</tr></thead>`,nn=t=>`${logo(g.nba&&g.nba[t])} ${esc(g.names[t])}`;
-  return `${g.target||!g.line||!/^q/.test(g.len)?'':`<div class="scroll"><table>${head(g.line[0].map((_,i)=>`<th>${i>3?'OT'+(i>4?i-3:''):'Q'+(i+1)}</th>`).join('')+'<th>Total</th>')}<tbody>${[0,1].map(t=>`<tr><td>${nn(t)}</td>${g.line[t].map(v=>`<td>${v}</td>`).join('')}<td class="w">${g.score[t]}</td></tr>`).join('')}</tbody></table></div>`}
+  return `${Luck.game(g.names,g.lu)}${g.target||!g.line||!/^q/.test(g.len)?'':`<div class="scroll"><table>${head(g.line[0].map((_,i)=>`<th>${i>3?'OT'+(i>4?i-3:''):'Q'+(i+1)}</th>`).join('')+'<th>Total</th>')}<tbody>${[0,1].map(t=>`<tr><td>${nn(t)}</td>${g.line[t].map(v=>`<td>${v}</td>`).join('')}<td class="w">${g.score[t]}</td></tr>`).join('')}</tbody></table></div>`}
   <h3>Where the points came from</h3>${mix([0,1].map(t=>({n:esc(g.names[t]),pts:g.score[t],m:m[t]})))}
   <h3>Box score</h3><div class="scroll"><table>${head(`<th>${nn(0)}</th><th>${nn(1)}</th>`)}<tbody>${rows.map(([l,f,b])=>{if(b===2)return `<tr><td>${l}</td><td colspan="2" class="both">${f()}</td></tr>`;const a=f(0),c=f(1),w=b&&+a!==+c?(b*(a-c)>0?0:1):-1;return `<tr><td>${l}</td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>
   <h3>Advanced</h3><div class="scroll"><table class="av">${head(`<th>${nn(0)}</th><th>${nn(1)}</th>`)}<tbody>${adv.map(([l,d,f,b])=>{const a=f(0),c=f(1),x=num(a),y=num(c),w=b&&x!==y&&!isNaN(x)&&!isNaN(y)?(b*(x-y)>0?0:1):-1;return `<tr><td>${l}<small>${d}</small></td><td class="${w===0?'w':''}">${a}</td><td class="${w===1?'w':''}">${c}</td></tr>`}).join('')}</tbody></table></div>
@@ -692,6 +757,7 @@ function rulesV(){const sec=(t,a,o)=>`<details${o?' open':''}><summary>${t}</sum
   ${sec('Timeouts',['Erase a TO or a miss and roll again. That roll can’t be challenged.','You can’t erase a miss on a lockdown, a crossover or a step back, or a free throw.',h('Each team gets 1 per half for every 25 points of the winning score: 1 in a game to 25, 2 to 50, 3 to 75, 4 to 100. They refill at halftime.')])}
   ${sec('Offense: moves',[h('You get 1 crossover and 1 step back for each 25 points you score. In a game to 50, that’s one set for your first 25 points and another for the last 25.'),h('Use them or lose them: when your own score reaches the next 25, anything unused is gone and you get a new set. It goes by your score, not your opponent’s.'),h('Call one before you roll and you take that shot instead of using the grid.'),h('<b>Crossover:</b> a layup with contact. White die: 2–3 is good for 2 points, 4–6 is a 2+1, and 1 is a miss.'),h('<b>Step back:</b> an open three. Black die: 3–6 is good for 3 points, 1–2 is a miss.'),h('Both are better than a normal roll, and better than the same shots on a fast break.'),h('The defense can’t challenge either one. If you’ve been locked down, a move gets you out of it and the challenge is still spent.'),h('A miss is rebounded as usual, but you can’t use a timeout to erase it.'),h('The defense can’t wipe out a made crossover or step back with an intentional foul.')])}
   ${sec('Defense: challenges',[h('Each team gets 1 challenge for every 25 points of the winning score: 1 in a game to 25, 2 to 50, 4 to 100. They last the whole game and don’t refill, so pick your spots. Spend each one on a lockdown, a steal or a box out. Only one call per roll.'),h('<b>Lockdown</b> (before the roll): pick the white-die row, choose 1 or 2 black dice, and cover one number in that row. The offense rolls only the black dice. The covered number is a miss. Any miss on that roll goes straight to the defense, with no rebound and no timeout. You can lock each row once per half.'),h('<b>Steal</b> (before the roll): roll one die. 5–6 takes the ball and you’re on a fast break. 3–4, play goes on. 1–2, you’re beaten and the offense gets a fast break. A timeout can’t undo a steal.'),h('<b>Box out</b> (after a miss): take the rebound with no dice-off. It works on missed free throws too.'),h('You can’t call a lockdown or a steal on a fast break, on free throws, or right after a timeout.')])}
+  ${sec('Luck meter',['Every roll is compared with what those dice usually give from that spot, so only the dice count, not your decisions. Only your own rolls count.','50 is dead average. “Better dice than 80% of games” means very few games go that well.','Rare streaks pop up when they happen, but only with odds of 1 in 75 or longer, like rolling a 4 three times in a row (1 in 216). They’re listed on the Stats tab.','Rolls erased by a timeout still count, since they were really rolled. It never changes the game.'])}
   ${sec('Momentum meter',['The bar under the court leans toward the team that’s rolling. Baskets, stops, steals and rebounds pull it your way, and turnovers push it back.','It drifts toward the middle over time, and a timeout cuts it in half.','It’s just for show and never changes the odds.'])}
   ${sec('Winning',['Pick any winning score from 5 to 999. The first team to reach it wins on the spot.','Halftime comes when a team reaches half that score. Timeouts refill.'])}
   <p class="mut">Based on the official rules of Basketball Dice by The Board Haus. This is a fan-made app and isn’t affiliated with them.</p><p class="mut">Sounds from Freesound. Swish: “Basketball Net Swish Sound” by Hann90 (CC0). Rim: “basketball.wav” by reedhos (CC0). Crowd: “cheering and clapping crowd 2” by AlaskaRobotics (CC0). Cash register: “Cash Register Purchase” by Zott820 (CC0), mixed from sounds by CapsLok, ceremonialchapstick and UncleSigmund (“coinbank”, CC BY 4.0). All trimmed.</p></section>`}
@@ -726,7 +792,7 @@ function recordsv(){
 function detail(a){const s=a.st,n=a.gp,r=[['Points',a.pts],['Points allowed',a.opp],['Possessions',s.ps],['Grid shots',ma(s.Mm,s.Ma),pct(s.Mm,s.Ma)],['Layups',ma(s.Lm,s.La),pct(s.Lm,s.La)],['Threes',ma(s.Tm,s.Ta),pct(s.Tm,s.Ta)],['Free throws',ma(s.ftm,s.fta),pct(s.ftm,s.fta)],['And 1s',s.a1],['Offensive rebounds',s.or],['Defensive rebounds',s.dr],['Took the lead',a.claim],['Lead changes',a.lch],['Turnovers',s.tov],['Second-chance points',s.scp],['Fast-break points',s.fbp],['Lockdown stops',ma(s.chw,s.cha),pct(s.chw,s.cha)],['Steals',ma(s.stl,s.sta),pct(s.stl,s.sta)],['Box outs',s.bx],['Crossovers',s.cx],['Step backs',s.sx],['Points on moves',s.mvp],['Technical fouls',s.tc],['Intentional fouls',s.inf],['Timeouts used',s.tou]];
   return `<section class="card"><div class="ch"><h2>${esc(a.name)}</h2><button class="ghost" data-a="who" data-v="">Close</button></div><div class="kp"><div><b>${a.w}–${a.l}</b><span>record</span></div><div><b>${pg(a.pts,n)}</b><span>points a game</span></div><div><b>${a.hi}</b><span>best score</span></div><div><b>${s.lead}</b><span>biggest lead</span></div></div>
   <div class="scroll"><table><thead><tr><th></th><th>Total</th><th>Per game or %</th></tr></thead><tbody>${r.map(([l,v,p])=>`<tr><td>${l}</td><td>${v}</td><td>${p||pg(v,n)}</td></tr>`).join('')}</tbody></table></div><h3>Where the points came from</h3>${mix([{n:'All games',pts:a.pts,m:{n2:a.n2,n3:a.n3,p2:a.p2,p3:a.p3,ft:s.ftm,o:Math.max(0,a.pts-a.p2-a.p3-s.ftm)}}])}
-  <h3>Advanced</h3><div class="scroll"><table class="av"><tbody>${[['Points per possession','Points divided by possessions',s.ps?(a.pts/s.ps).toFixed(2):'–'],...(a.sps?[['Scoring possessions','Trips that ended with at least a point',pct(a.sp,a.sps)]]:[]),['Effective shooting','Shooting %, with a 3 worth one and a half 2s',pct(fgm(s)+.5*a.n3,fga(s))],['True shooting','Scoring efficiency with free throws included',pct(a.pts,2*(fga(s)+.44*s.fta))],...(s.lA+s.rA?[['One-die side','Columns 1–6, made and tried',ma(s.lM,s.lA)],['Two-dice side','Columns 7–12, made and tried',ma(s.rM,s.rA)]]:[]),['Turnover rate','Turnovers per possession',pct(s.tov,s.ps)],['Offensive rebound rate','Own misses rebounded',pct(s.or,s.or+a.odr)],['Longest run','Most points in a row, any game',a.run]].map(([l,d,v])=>`<tr><td>${l}<small>${d}</small></td><td>${v}</td></tr>`).join('')}</tbody></table></div><h3>Dice, all games</h3>${dcard(a.dice)}
+  <h3>Advanced</h3><div class="scroll"><table class="av"><tbody>${[['Points per possession','Points divided by possessions',s.ps?(a.pts/s.ps).toFixed(2):'–'],...(a.sps?[['Scoring possessions','Trips that ended with at least a point',pct(a.sp,a.sps)]]:[]),['Effective shooting','Shooting %, with a 3 worth one and a half 2s',pct(fgm(s)+.5*a.n3,fga(s))],['True shooting','Scoring efficiency with free throws included',pct(a.pts,2*(fga(s)+.44*s.fta))],...(s.lA+s.rA?[['One-die side','Columns 1–6, made and tried',ma(s.lM,s.lA)],['Two-dice side','Columns 7–12, made and tried',ma(s.rM,s.rA)]]:[]),['Turnover rate','Turnovers per possession',pct(s.tov,s.ps)],['Offensive rebound rate','Own misses rebounded',pct(s.or,s.or+a.odr)],['Longest run','Most points in a row, any game',a.run]].map(([l,d,v])=>`<tr><td>${l}<small>${d}</small></td><td>${v}</td></tr>`).join('')}</tbody></table></div>${Luck.all(a.name,a.games)}<h3>Dice, all games</h3>${dcard(a.dice)}
   <h3>Games</h3><ul class="gl">${a.games.map(([g,t])=>`<li><button data-a="game" data-v="${esc(g.id)}"><span>${day(g.at)} · ${g.win===t?'W':'L'}</span><b>${g.score[t]}–${g.score[1-t]} vs ${esc(g.names[1-t])}</b></button></li>`).join('')}</ul></section>`}
 function showGame(id){const g=H.find(x=>x.id===id);if(!g)return;
   dlg(`<h3>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</h3><p class="mut">${day(g.at)} · ${lenOf(g)}${g.qtr>4?' · overtime':''}</p>${court(g.shots||[],g.nba,g.court)}${stats(g)}<details><summary>Play by play</summary>${plays(g)}</details><div class="row"><button class="ghost" data-a="close">Close</button><button class="bad" data-a="delAsk" data-v="${esc(g.id)}">Delete this game</button></div>`,1)}
@@ -735,7 +801,7 @@ function cleanGame(g){const N=v=>Number.isFinite(+v)?+v:0,str=(v,n)=>String(v==n
   if(!g||!g.id||!Array.isArray(g.names)||!Array.isArray(g.score)||!Array.isArray(g.st))return null;
   const st=two(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);return o}),sc=two(t=>N(g.score[t]));if(sc[0]===sc[1])return null;
   const arr=(a,n)=>Array.from({length:n},(_,i)=>N((a||[])[i])),q=Math.max(1,Math.min(20,N(g.qtr)||1));
-  return{id:str(g.id,40),at:N(g.at)||Date.now(),names:two(t=>str(g.names[t],16)||'Team'),nba:two(t=>TM[(g.nba||[])[t]]?g.nba[t]:''),score:sc,st,dice:two(t=>{const d=(g.dice||[])[t]||{};return{w:arr(d.w,6),b:arr(d.b,12)}}),target:okT(g.target)?+g.target:0,sv:N(g.sv),...(g.cpu?{cpu:{t:g.cpu.t?1:0,lv:Math.max(0,Math.min(2,N(g.cpu.lv)))}}:{}),court:okC(g.court),...(OLD[g.len]?{len:g.len,qtr:q,line:two(t=>arr((g.line||[])[t],q))}:{}),
+  return{id:str(g.id,40),at:N(g.at)||Date.now(),names:two(t=>str(g.names[t],16)||'Team'),nba:two(t=>TM[(g.nba||[])[t]]?g.nba[t]:''),score:sc,st,dice:two(t=>{const d=(g.dice||[])[t]||{};return{w:arr(d.w,6),b:arr(d.b,12)}}),lu:Luck.clean(g.lu),target:okT(g.target)?+g.target:0,sv:N(g.sv),...(g.cpu?{cpu:{t:g.cpu.t?1:0,lv:Math.max(0,Math.min(2,N(g.cpu.lv)))}}:{}),court:okC(g.court),...(OLD[g.len]?{len:g.len,qtr:q,line:two(t=>arr((g.line||[])[t],q))}:{}),
     shots:(Array.isArray(g.shots)?g.shots:[]).slice(0,600).map(s=>({t:s.t?1:0,s:SHOT[s.s]?s.s:'M',m:s.m?1:0,x:N(s.x),y:N(s.y)})),win:sc[0]>sc[1]?0:1,
     log:(Array.isArray(g.log)?g.log:[]).slice(0,2000).map(e=>({t:str(e.t,200),team:e.team===0||e.team===1?e.team:null,k:['score','bad'].includes(e.k)?e.k:'',p:esc(str(e.p,10)),sc:arr(e.sc,2)}))}}
 // Adds a backup's games to the ones here (also used by the home screen's Restore).
@@ -768,7 +834,7 @@ const face=(k,n)=>`<svg class="dc ${k}" viewBox="0 0 100 100" role="img" aria-la
 async function tray(D,label,who){const g=S.gid,still=matchMedia('(prefers-reduced-motion: reduce)').matches,cw=document.querySelector('.stage .cw');document.querySelectorAll('.tray').forEach(x=>x.remove());const e=document.createElement('div');e.className='tray';e.setAttribute('role','status');if(cw){const r=cw.getBoundingClientRect();e.style.left=r.left+r.width/2+'px';e.style.top=r.top+r.height/2+'px'}document.body.append(e);
   const draw=(f,l)=>{e.innerHTML=`<div>${D.map(([k,v])=>face(k,f?v:d6())).join('')}</div><b>${l}</b>`};snd('thud',.35);
   if(!still)for(let i=0;i<7;i++){draw(0,'&nbsp;');await wait(65)}draw(1,esc(label));e.classList.add('set');snd('thud',.5);await wait(800);e.remove();if(!S||S.gid!==g)throw 'gone'}
-async function blacks(d,pre=''){const v=[d6()];if(d===2)v.push(d6());const k=v.reduce((a,b)=>a+b,0);await tray(v.map(x=>['b',x]),`${pre}Black ${k}`);return k}
+async function blacks(d,pre=''){nD=d;const v=[d6()];if(d===2)v.push(d6());const k=v.reduce((a,b)=>a+b,0);await tray(v.map(x=>['b',x]),`${pre}Black ${k}`);return k}
 async function rebound(){const o=S.off;let a,b,c;do{a=d6();b=d6();c=d6();await tray([['w',c],['b',a],['b',b]],c===Math.max(a,b)?'Tie! Roll again':c>Math.max(a,b)?`${S.names[o]} rebound`:`${S.names[1-o]} rebound`)}while(c===Math.max(a,b));cAct=true;try{c>Math.max(a,b)?A.oreb():A.dreb()}finally{cAct=false}}
 /* what a square is worth to the side with the ball; need = points to win */
 function worth(v,need,locked){if(v==='')v='2';if(v==='M')return locked?0:.47;if(v==='TO')return locked?-.2:-.1;if(v==='TECH')return -.9;if(v==='D2')return -2;const n=+v[0],p=v[1]==='F'?n*.86:n+(v[1]==='A'?.86:0);return Math.min(p,need+.4)+(p>=need?2:0)}
