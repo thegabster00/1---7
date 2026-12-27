@@ -553,7 +553,7 @@ const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set()
 // The logo loads from ESPN's image server; until it does (or if it can't) a badge in the team's colours shows instead.
 function logo(ab,c=''){const t=TM[ab];if(!t)return '';
   return `<span class="lg ${c}${LOK.has(ab)?' ok':''}" style="--p:${t[3]};--s:${t[4]}" title="${t[2]}"><b>${t[1]}</b>${LBAD.has(ab)?'':`<img src="https://a.espncdn.com/i/teamlogos/nfl/500/${ab}.png" alt="" data-lg="${ab}">`}</span>`}
-const APPV='53 (Dec 27)';
+const APPV='54 (Dec 27)';
 const WX={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy',fog:'Fog',xmas:'Christmas'},WXK=Object.keys(WX);
 // "Random" weather only lands on Christmas in December.
 const wxRand=()=>{const ks=WXK.filter(k=>k!=='xmas'||new Date().getMonth()===11);return ks[Math.floor(Math.random()*ks.length)]};
@@ -791,7 +791,9 @@ window.takeIn=takeIn;
 const Luck=(()=>{
   const ONE=[1,2,3,4,5,6].map(c=>[c,1/6]),TWO=[2,3,4,5,6,7,8,9,10,11,12].map(c=>[c,(6-Math.abs(7-c))/36]),RARE=1/75;
   const get=S=>S.lu||(S.lu={a:[{n:0,s:0,v:0},{n:0,s:0,v:0}],c:[{},{}],r:[],p:0,m:''});
-  const rate=(q,pr)=>Math.min(1,(q[1]*36/21+2*pr)/(q[0]+2));
+  // How often this side rolls two dice, from how many rolls came up 7 or higher (q). Most people nearly always roll one, or nearly always two.
+  const rate=(q,pr)=>{let a=0,z=0;for(let i=0;i<21;i++){const w=i/20,b=w*21/36,x=(i%20?1:10)*Math.exp((q[1]+2*pr*21/36)*Math.log(b+1e-4)+(q[0]-q[1]+2*(1-pr*21/36))*Math.log(1-b)-(q[0]?q[1]*Math.log(Math.max(q[1]/q[0],1e-4))+(q[0]-q[1])*Math.log(Math.max(1-q[1]/q[0],1e-4)):0));a+=w*x;z+=x}return z?a/z:pr};
+  const blend=two=>[...ONE.map(([j,p])=>[j,p*(1-two)]),...TWO.map(([j,p])=>[j,p*two])];
   // Start from the dice habits each name showed in their last game here.
   const seed=S=>S.names.map(n=>{const k=String(n).trim().toLowerCase(),g=H.filter(g=>g.lu&&g.lu.h&&g.names.some(x=>x.trim().toLowerCase()===k)).sort((a,b)=>b.at-a.at)[0],h=g&&g.lu.h[g.names.findIndex(x=>x.trim().toLowerCase()===k)],o={};
     for(const i in h||{}){const f=Math.min(1,60/(h[i][0]||1));o[i]=h[i].map(x=>x*f)}return o});
@@ -800,11 +802,11 @@ const Luck=(()=>{
   const pctOf=a=>a&&a.n>=5&&a.v>0?Math.max(1,Math.min(99,Math.round(100*Phi(a.s/Math.sqrt(a.v))))):null;
   const word=p=>p==null?'Not enough rolls yet':p<=10?'Very unlucky':p<=30?'Unlucky':p<70?'About average':p<90?'Lucky':'Very lucky';
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  return{ONE,TWO,get,
+  return{ONE,TWO,get,blend,
     // A square was tapped in column c. 7 to 12 takes two dice; 1 to 6 could be either, unless the app rolled them (k dice). So how often this
     // side has rolled two (judged by its 7s and up, for this kind of roll) sets how likely each was. Otherwise liking two dice would look like luck.
-    cols(S,t,id,c,k){if(k)return k===1?ONE:TWO;const L=get(S),h=(L.h||(L.h=seed(S)))[t],g=h.g||(h.g=[0,0]),pr=id==='g'?.5:rate(g,.5),q=h[id]||(h[id]=[0,0]);q[0]++;if(c>=7)q[1]++;
-      const two=rate(q,pr);return[...ONE.map(([j,p])=>[j,p*(1-two)]),...TWO.map(([j,p])=>[j,p*two])]},
+    cols(S,t,id,c,k){if(k)return k===1?ONE:TWO;const L=get(S),h=(L.h||(L.h=seed(S)))[t],w=L.w&&L.w[t][id];if(w!=null)return blend(w);const g=h.g||(h.g=[0,0]),pr=id==='g'?.5:rate(g,.5),q=h[id]||(h[id]=[0,0]);q[0]++;if(c>=7)q[1]++;
+      return blend(rate(q,pr))},
     // The chance of an outcome on this roll. When it isn't clear how many dice were rolled, the likelier one, so odds are never oversold.
     chance:(c,k,f)=>Math.max(...(k===1?[ONE]:k===2||c>=7?[TWO]:[ONE,TWO]).map(D=>D.reduce((a,[x,p])=>a+p*f(x),0))),
     num:(c,k)=>k===2||c>=7?(6-Math.abs(7-c))/36:1/6,
@@ -819,7 +821,7 @@ const Luck=(()=>{
       if(i<60){L.r[i]=e;q.i=i}q.l=q.p;L.p++;L.m=`${S.names[t]}: ${e.x}. Odds: 1 in ${e.o.toLocaleString()}`},
     many:n=>['','','two','three','four','five','six','seven','eight','nine'][n]||String(n),
     // Games finished before this was added: worked out from their saved play by play (past reads one game). e marks those.
-    fill(past,keep){let n=0;for(const g of H)if(!g.lu){let l=null;try{l=past(g)}catch(e){}if(l&&l.a[0].n+l.a[1].n>=10){g.lu={...this.save({lu:l}),e:1};n++}}if(n)keep()},
+    fill(past,keep,ver=1){let n=0;for(const g of H)if(!g.lu||g.lu.e&&g.lu.e!==ver){let l=null;try{l=past(g)}catch(e){}if(l&&l.a[0].n+l.a[1].n>=10){g.lu={...this.save({lu:l}),e:ver};n++}}if(n)keep()},
     // Everyone's luck: how much they win or lose by in an average game, and how much of that was the dice, theirs against the other side's.
     // rows = [{name, games: [[game, side], ...]}]; k turns the luck score into this game's points.
     table(rows,k,unit){const sg=x=>(x>0.05?'+':x<-.05?'−':'')+Math.abs(x).toFixed(1),out=[];
@@ -837,7 +839,7 @@ const Luck=(()=>{
     news(S,was,toast){if(S&&S.lu&&S.lu.p>was){const m=S.lu.m,go=()=>document.querySelector('.slam')?setTimeout(go,300):(toast(m),[...document.querySelectorAll('.toast')].pop()?.style.setProperty('z-index',999));setTimeout(go,900)}},
     save:S=>S.lu?{a:S.lu.a.map(x=>({n:x.n,s:+x.s.toFixed(3),v:+x.v.toFixed(3)})),r:S.lu.r,h:(S.lu.h||[{},{}]).map(h=>habit(h,Number))}:null,
     clean(l){if(!l||!Array.isArray(l.a))return null;const N=v=>Number.isFinite(+v)?+v:0;
-      return{a:[0,1].map(t=>{const x=l.a[t]||{};return{n:Math.max(0,N(x.n)),s:N(x.s),v:Math.max(0,N(x.v))}}),r:(Array.isArray(l.r)?l.r:[]).slice(0,60).filter(Boolean).map(e=>({t:e.t?1:0,x:String(e.x).slice(0,80),o:Math.max(1,Math.round(N(e.o)))})),h:[0,1].map(t=>habit((l.h||[])[t],N)),...(l.e?{e:1}:{})}},
+      return{a:[0,1].map(t=>{const x=l.a[t]||{};return{n:Math.max(0,N(x.n)),s:N(x.s),v:Math.max(0,N(x.v))}}),r:(Array.isArray(l.r)?l.r:[]).slice(0,60).filter(Boolean).map(e=>({t:e.t?1:0,x:String(e.x).slice(0,80),o:Math.max(1,Math.round(N(e.o)))})),h:[0,1].map(t=>habit((l.h||[])[t],N)),...(l.e?{e:Math.min(9,Math.max(1,Math.round(N(l.e))))}:{})}},
     pctOf,word,
     meter(name,a,many,sub){const p=pctOf(a);return `<div class="lkr"><p><b>${esc(name)}</b><span>${word(p)}</span></p><div class="lkbar" role="meter" aria-label="Luck: ${esc(name)}, ${word(p)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p==null?50:p}">${p==null?'':`<i style="left:${p}%"></i>`}</div><p class="lke"><span>Unlucky</span><span>${p==null?'':`Better dice than ${p}% of ${many?'players':'games'}`}</span><span>Lucky</span></p>${sub?`<p class="lks">${sub}</p>`:''}</div>`},
     list(r,names){return r.length?`<ul class="lkl">${r.map(e=>`<li><span>${names?`<b>${esc(names[e.t])}</b> `:''}${esc(e.x)}</span><span>1 in ${(+e.o).toLocaleString()}</span></li>`).join('')}</ul>`:''},
@@ -878,24 +880,39 @@ const lkOff=(from)=>v=>+v>0?-lkP(Math.max(25,100-from-v)):null,lkPunt=v=>v==='BL
 // Luck for a game saved before the luck meter, from its play by play. Later versions also saved which squares each side hit, which tells how
 // many dice were rolled. Without that, any square with the same result could have been the one. Only streaks of results are looked for here:
 // the plays don't say which numbers came up, or in what order.
-function lkPast(g){const was=S,cw=C,left=[0,1].map(t=>g.dice&&g.dice[t]&&g.dice[t].sq?{...g.dice[t].sq}:null),A6=[0,1,2,3,4,5],A12=[...Array(12).keys()];
-  const X={names:g.names,lu:null,off:0,pos:25,tgt:35,down:1,to:[1,1],log:[],spot:25,fctx:''};Luck.get(X).h=[0,1].map(t=>{const x=g.dice&&g.dice[t]&&g.dice[t].sq,q=[0,0];for(const k in x||{}){q[0]+=x[k];if(+k.split('-')[1]>6)q[1]+=x[k]}return x?{g:q}:{}});
+// How often each side rolled two dice (w) isn't saved, but their results give it away: squares in columns 7 to 12 need two, column 1 needs one.
+// lkFit takes the chance of each result with one die and with two, adds what the same name's other old games say, and settles on a share.
+const lkW=[...Array(21).keys()].map(i=>i/20),lkLog=o=>lkW.map(w=>o.reduce((a,[x,y])=>a+Math.log((1-w)*x+w*y+1e-4),0));
+let lkPool={};const lkKey=n=>String(n).trim().toLowerCase();
+const lkFit=(o,name,id)=>{const L=lkLog(o),P=lkPool[lkKey(name)+'|'+id],Q=id!=='g'&&lkPool[lkKey(name)+'|g'],add=(p,cap)=>{if(p)p.l.forEach((x,i)=>L[i]+=x*Math.min(1,cap/p.n))};add(P,60);add(Q,8);
+  const pr=lkW.map((w,i)=>(i%20?1:10)*Math.exp(L[i]-Math.max(...L))),z=pr.reduce((a,b)=>a+b);return lkW.reduce((a,w,i)=>a+w*pr[i],0)/z};
+// Custom squares as they were in that game: found through the saved squares, or, for a result no square on today's board has, the one that fits best.
+const lkCuM=new WeakMap();
+function lkCu(g){if(lkCuM.has(g))return lkCuM.get(g);let cu=lkRead(g).cu,b=lkRead(g,cu);const fit=x=>x.obs.reduce((a,o)=>a+Object.values(o).reduce((q,l)=>q+(l.length?Math.max(...lkLog(l)):0),0),0);
+  for(let i=0;i<3&&b.odd.length;i++){const L=b.odd[0],c=CUSTOM.filter(x=>!cu[x]).map(x=>{const n={...cu,[x]:L};return[n,lkRead(g,n)]}).sort((x,y)=>fit(y[1])-fit(x[1]))[0];if(!c)break;[cu,b]=c}lkCuM.set(g,cu);return cu}
+// Three looks: find the custom squares, then the dice habits, then the luck.
+function lkPast(g){const cu=lkCu(g),b=lkRead(g,cu),w=[0,1].map(t=>Object.fromEntries(Object.entries(b.obs[t]).map(([id,o])=>[id,lkFit(o,g.names[t],id)]))),c=lkRead(g,cu,w);
+  c.lu.h=w.map((x,t)=>Object.fromEntries(Object.entries(x).map(([id,v])=>[id,[b.obs[t][id].length,v*b.obs[t][id].length*21/36]])));return c.lu}
+function lkRead(g,cu,w){const was=S,cw=C,obs=[{g:[],r:[],k:[]},{g:[],r:[],k:[]}],got={},odd=[],see=(t,id,f)=>obs[t][id].push([Luck.ONE,Luck.TWO].map(D=>D.reduce((a,[j,p])=>a+p*f(j-1),0))),left=[0,1].map(t=>g.dice&&g.dice[t]&&g.dice[t].sq?{...g.dice[t].sq}:null),A6=[0,1,2,3,4,5],A12=[...Array(12).keys()];
+  const X={names:g.names,lu:null,off:0,pos:25,tgt:35,down:1,to:[3,3],log:[],spot:25,fctx:''};Luck.get(X).w=w||[{},{}];
   const at=x=>x==='50'?50:x.startsWith('own')?+x.slice(4):100-x.slice(4),num=x=>+String(x).replace('−','-');
   // The square a result came from: the likeliest one still unaccounted for in this side's saved squares, or any square that says it.
   const find=(t,vs)=>{const c=[];for(const r of A6)for(const k of A12)if(!isCu(r,k)&&vs.includes(T(C.p[r][k])))c.push([r,k]);const L=left[t],cnt=([r,k])=>L?L[(r+1)+'-'+(k+1)]||0:0;let b=c.filter(cnt).sort((x,y)=>cnt(y)-cnt(x))[0];
-    if(!b&&L){b=CUSTOM.find(x=>cnt(x)&&(T(C.p[x[0]][x[1]])===''||vs.includes(T(C.p[x[0]][x[1]]))));if(b)C.p[b[0]][b[1]]=vs[0]}if(b){L[(b[0]+1)+'-'+(b[1]+1)]--;return b}return null};
-  const roll=(t,vs,ret)=>{const f=find(t,vs);if(f){lkCell(f[0],f[1],ret,1);return}
-    const V=ret?lkRet:lkSq,v=vs[0],mix=[...Luck.ONE,...Luck.TWO].map(([j,p])=>[j-1,p/2]),R=!ret&&lkAud()?A6.filter(r=>C.p[r].some(x=>vs.includes(T(x)))).slice(0,1):A6;if(!R.length)R.push(...A6);Luck.add(X,t,V(v),R.flatMap(r=>mix.map(([j,p])=>[V(C.p[r][j]),p/R.length])));lkRun(t,v,ret,f=>Math.max(...[Luck.ONE,Luck.TWO].map(D=>A6.reduce((a,r)=>a+D.reduce((b,[j,p])=>b+(f(C.p[r][j-1])?p:0),0),0)/6)))};
-  try{S=X;C={...C,p:C.p.map((r,i)=>r.map((v,k)=>isCu(i,k)?'':v))};
-    const one=(e,i)=>{const t=String(e.t),o=e.team;let m;X.log=g.log.slice(0,i);if(o==null)return;
-      // A timeout takes the erased roll out of the plays. It was a bad one, or nobody would have erased it, so count an average bad one.
+    if(!b&&L){b=CUSTOM.slice().sort((x,y)=>vs.includes(T(cw.p[y[0]][y[1]]))-vs.includes(T(cw.p[x[0]][x[1]]))).find(x=>cnt(x)&&(T(C.p[x[0]][x[1]])===''||vs.includes(T(C.p[x[0]][x[1]]))));if(b)got[b]=C.p[b[0]][b[1]]=vs[0]}if(b){L[(b[0]+1)+'-'+(b[1]+1)]--;return b}return null};
+  const roll=(t,vs,ret)=>{const f=find(t,vs),id=ret?'r':'g';if(!(!ret&&S.pos>=95))see(t,id,f?j=>+(j===f[1]):j=>A6.filter(r=>vs.includes(T(C.p[r][j]))).length/6);if(f){if(w)lkCell(f[0],f[1],ret,1);return}if(!ret&&!C.p.some(r=>r.some(x=>vs.includes(T(x))))&&!odd.includes(vs[0]))odd.push(vs[0]);if(!w)return;
+    const V=ret?lkRet:lkSq,v=vs[0],mix=Luck.blend((w&&w[t][id])??.5).map(([j,p])=>[j-1,p]),R=!ret&&lkAud()?A6.filter(r=>C.p[r].some(x=>vs.includes(T(x)))).slice(0,1):A6;if(!R.length)R.push(...A6);Luck.add(X,t,V(v),R.flatMap(r=>mix.map(([j,p])=>[V(C.p[r][j]),p/R.length])));lkRun(t,v,ret,f=>Math.max(...[Luck.ONE,Luck.TWO].map(D=>A6.reduce((a,r)=>a+D.reduce((b,[j,p])=>b+(f(C.p[r][j-1])?p:0),0),0)/6)))};
+  try{S=X;C={...C,p:C.p.map((r,i)=>r.map((v,k)=>isCu(i,k)?(cu?cu[[i,k]]||v:''):v))};
+    const one=(e,i)=>{const t=String(e.t),o=e.team;let m;if(/^Overtime \d+/.test(t))X.to=[1,1];if(o==null)return;if(/ timeout: |second timeout in a row|the play stands, /.test(t)&&X.to[o]>0)X.to[o]--;
+      // A timeout takes the erased roll out of the plays. It was a bad one, or nobody would have erased it, so count an average bad one (turnovers and holds have their own lines).
+      if(/ timeout: Pick 6 erased/.test(t)){X.off=1-o;roll(o,['P6'],true);return}
       if(/ timeout: last roll erased/.test(t)){const nx=g.log.slice(i+1).find(z=>/^\d\w\w & /.test(z.t)),q=nx&&String(nx.t).match(/^(\d)\w\w & (Goal|\d+) at (own \d+|opp \d+|50):/);if(q){X.off=o;X.pos=at(q[3]);X.down=+q[1];X.tgt=q[2]==='Goal'?100:X.pos+ +q[2];
-          const D=A6.flatMap(r=>[...Luck.ONE,...Luck.TWO].map(([j,p])=>[lkSq(C.p[r][j-1]),p/12])).sort((x,y)=>x[0]-y[0]);let w=0,z=0;for(const [v,p] of D){if(w>=.25)break;w+=p;z+=v*p}Luck.add(X,o,z/w,D)}return}
+          const D=A6.flatMap(r=>Luck.blend((w&&w[o].g)??.5).map(([j,p])=>[lkSq(C.p[r][j-1]),p/6,/^(TO|HOLD|FUM|P6)$/.test(T(C.p[r][j-1]))])).sort((x,y)=>x[0]-y[0]);let u=0,z=0;for(const [v,p,e] of D){if(e)continue;if(u>=.25)break;u+=p;z+=v*p}Luck.add(X,o,z/u,D)}return}
+      if(/^Holding on .*: defense makes them reroll/.test(t)){const nx=g.log.slice(i+1).find(z=>/^\d\w\w & /.test(z.t)),q=nx&&String(nx.t).match(/^(\d)\w\w & (Goal|\d+) at (own \d+|opp \d+|50):/);if(q){X.off=1-o;X.pos=at(q[3]);X.down=+q[1];X.tgt=q[2]==='Goal'?100:X.pos+ +q[2];roll(1-o,['HOLD'])}return}
       if(m=t.match(/ challenge, rolled \d: OVERTURNED \((.*)\)\. /)){const n=+t.match(/rolled (\d)/)[1];lkTry(o,n>=5,1/3,2,0);one({t:m[1],team:/PICK 6|SAFETY/.test(m[1])?o:1-o},i);return}
       if(m=t.match(/^(\d)(?:st|nd|rd|th) & (Goal|\d+) at (own \d+|opp \d+|50): (.*)$/)){const p=at(m[3]),x=m[4];X.pos=p;X.down=+m[1];X.tgt=m[2]==='Goal'?100:p+ +m[2];
         const flip=/PICK 6|SAFETY/.test(x)||/ blitz|challenge/.test(x);X.off=flip?1-o:o;const O=X.off;let q;
         if(q=x.match(/\((QB sneak|fake punt|Hail Mary)[^)]*rolled (\d+)\)/)||x.match(/(fake punt|Hail Mary)[^(]*\(rolled (\d+)\)/)){lkTrick(q[1]==='QB sneak'?'qb':q[1]==='fake punt'?'fp':'hm',+q[2])}
-        else if(/^TO( rolled)?,/.test(x)){X.to=/no timeouts left/.test(x)?[0,0]:[1,1];roll(O,['TO']);X.to=[1,1];return}
+        else if(/^TO( rolled)?,/.test(x)){if(/no timeouts left/.test(x))X.to[O]=0;else X.to[O]=Math.max(1,X.to[O]);roll(O,['TO']);if(/^TO rolled, .* timeout/.test(x))X.to[O]--;return}
         else if(/PICK 6/.test(x))roll(O,['P6']);else if(/^FUMBLE/.test(x)){roll(O,['FUM']);X.fctx='scrim';lkFum(false)}else if(/fumble, offense recovered/.test(x)){roll(O,['FUM']);X.fctx='scrim';lkFum(true)}
         else if(/^false start/.test(x)){roll(O,['FS'])}else if(/^offensive holding/.test(x))roll(O,['HOLD']);
         else if(q=x.match(/\(rolled ([−\d]+), exact-yardage/))roll(O,[String(num(q[1]))]);
@@ -904,18 +921,22 @@ function lkPast(g){const was=S,cw=C,left=[0,1].map(t=>g.dice&&g.dice[t]&&g.dice[
           // An exact gain into the end zone could be its own square; TD squares are far more common.
           roll(O,vs)}
         const y=x.match(/^([+−]\d+)/);X.pos=Math.max(1,Math.min(99,p+(y?num(y[1]):0)));return}
-      if(m=t.match(/ kick off (\d+) yds(?:: touchback| to .* (own \d+|opp \d+|50)$)/)){X.off=o;const c=C.k.indexOf(m[1]);if(c>=0)lkKick(c,lkOff(50));X.spot=m[2]?at(m[2]):25;return}
-      if(m=t.match(/ free kick (\d+) yds(?:: touchback| to .* (own \d+|opp \d+|50)$)/)){X.off=o;const c=C.k.indexOf(m[1]);if(c>=0)lkKick(c,lkOff(20));X.spot=m[2]?at(m[2]):25;return}
-      if(m=t.match(/ punt from (own \d+|opp \d+|50): BLOCKED/)){X.off=o;X.pos=at(m[1]);const c=C.k.indexOf('BLK');if(c>=0)lkKick(c,lkPunt);X.spot=100-X.pos;return}
+      if(m=t.match(/ kick off (\d+) yds(?:: touchback| to .* (own \d+|opp \d+|50)$)/)){X.off=o;const c=C.k.indexOf(m[1]);if(c>=0)see(o,'k',j=>+(j===c));if(c>=0)lkKick(c,lkOff(50));X.spot=m[2]?at(m[2]):25;return}
+      if(m=t.match(/ free kick (\d+) yds(?:: touchback| to .* (own \d+|opp \d+|50)$)/)){X.off=o;const c=C.k.indexOf(m[1]);if(c>=0)see(o,'k',j=>+(j===c));if(c>=0)lkKick(c,lkOff(20));X.spot=m[2]?at(m[2]):25;return}
+      if(m=t.match(/ punt from (own \d+|opp \d+|50): BLOCKED/)){X.off=o;X.pos=at(m[1]);const c=C.k.indexOf('BLK');if(c>=0)see(o,'k',j=>+(j===c));if(c>=0)lkKick(c,lkPunt);X.spot=100-X.pos;return}
       if(m=t.match(/ punt (\d+) yds(?:: touchback| to .* (own \d+|opp \d+|50)$)/)){X.off=o;const c=C.k.indexOf(m[1]);if(m[2])X.pos=Math.max(1,100-at(m[2])-m[1]);if(c>=0)lkKick(c,lkPunt);X.spot=m[2]?at(m[2]):20;return}
       if(m=t.match(/ (?:kick|punt|free kick) return: (.*)$/)){const x=m[1],p6=/picked off/.test(x),sf=/SAFETY/.test(x),r=p6||sf?1-o:o;X.off=1-r;let q;const n=/^no gain/.test(x)?0:(q=x.match(/^(\d+) yd loss/))?-q[1]:(q=x.match(/^(\d+) yds/))?+q[1]:null;
-        const vs=p6?['P6']:/^TO,/.test(x)?['TO']:/^TOUCHDOWN/.test(x)?['TD']:/holding/.test(x)?['HOLD']:/false start/.test(x)?['FS']:n==null?null:n===0?['NG','0']:[String(n)];if(vs)roll(r,vs,true);return}
+        const vs=p6?['P6']:/^TO,/.test(x)?['TO']:/^TOUCHDOWN/.test(x)?['TD']:/holding/.test(x)?['HOLD']:/false start/.test(x)?['FS']:n==null?null:n===0?['NG','0']:[String(n),...(n===Math.max(1,Math.ceil((100-X.spot)/2))?['HDG']:[]),...(n===10?['1ST']:[])];if(vs)roll(r,vs,true);return}
       if(m=t.match(/ fumble on the return, (recovered)?/)){X.off=1-o;roll(o,['FUM'],true);X.fctx='ret';lkFum(!!m[1]);return}
       if(m=t.match(/^Field goal from (own \d+|opp \d+|50): (GOOD|MISSED) /)){X.pos=at(m[1]);const n=fgNeed(100-X.pos);if(n)lkTry(o,m[2]==='GOOD',(7-n)/6,3,lkLose(X.pos));return}
       if(m=t.match(/^Extra point (GOOD|MISSED)/))lkTry(o,m[1]==='GOOD',5/6,1,0);else if(m=t.match(/^Two-point try (GOOD|NO GOOD)/))lkTry(o,m[1]==='GOOD',.5,2,0);
-      else if(m=t.match(/ onside kick(:| failed)/))lkTry(o,m[1]===':',1/18,lkNew(50),-1);else if(m=t.match(/ challenge, rolled (\d)/))lkTry(o,+m[1]>=5,1/3,2,0)};g.log.forEach(one)}finally{S=was;C=cw}
-  return X.lu}
-const lkOld=()=>Luck.fill(lkPast,()=>ls.set('fd.history',H));
+      else if(m=t.match(/ onside kick(:| failed)/))lkTry(o,m[1]===':',1/18,lkNew(50),-1);else if(m=t.match(/ challenge, rolled (\d)/))lkTry(o,+m[1]>=5,1/3,2,0)};g.log.forEach((e,i)=>{one(e,i);X.log.push(e)})}finally{S=was;C=cw}
+  return{lu:X.lu,obs,cu:got,odd}}
+const lkOld=()=>{lkPool={};const old=H.filter(g=>!g.lu||g.lu.e&&g.lu.e!==2),hit={};
+  // A custom square that never came up in one game is taken from the other old games, if one showed it.
+  try{for(const g of old){const c=lkCu(g);for(const k in c)(hit[k]=hit[k]||[]).push(c[k])}const top=a=>[a.slice().sort((x,y)=>a.filter(z=>z===y).length-a.filter(z=>z===x).length)[0]].find(m=>a.filter(z=>z===m).length>Math.max(1,a.length/2));for(const g of old){const c={...lkCu(g)};for(const k in hit){const m=c[k]||top(hit[k]);if(m)c[k]=m}lkCuM.set(g,c)}}catch(e){}
+  for(const g of old)try{const o=lkRead(g,lkCu(g)).obs;for(const t of [0,1])for(const id in o[t])if(o[t][id].length){const k=lkKey(g.names[t])+'|'+id,q=lkPool[k]||(lkPool[k]={n:0,l:lkW.map(()=>0)});q.n+=o[t][id].length;lkLog(o[t][id]).forEach((x,i)=>q.l[i]+=x)}}catch(e){}
+  Luck.fill(lkPast,()=>ls.set('fd.history',H),2)};
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
 /* ---------- rules engine ---------- */
