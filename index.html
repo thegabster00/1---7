@@ -122,7 +122,7 @@ function headline(k,g){const w=g.score[0]>g.score[1]?0:1,a=+g.score[w],b=+g.scor
   if(k==='baseball'){const last=(g.line||[])[1]||[];
     if(w===1&&ln[0]===ln[1]&&ln[0]>=(g.n||9)&&+last[last.length-1]>0)return`Walk-off in the ${ORD[ln[1]]||ln[1]+'th'}`;
     if(ln[0]>(g.n||9))return`Extra-inning ${d>3?'breakout':'battle'}`}
-  if(k==='football'&&g.ot)return'Overtime thriller';
+  if((k==='football'||k==='basketball')&&g.ot)return'Overtime thriller';
   if(cpu)return d>({football:20,basketball:14,baseball:5})[k]?'The computer runs away':'The computer steals one';
   if(!b)return'Shutout!';
   if(down>=({football:10,basketball:10,baseball:3})[k])return'The big comeback';

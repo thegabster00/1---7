@@ -223,13 +223,13 @@ const SHOT={L:'Layup',M:'Grid',T:'Three'};
 const tos=t=>Math.max(1,Math.floor(t/25)),chs=t=>Math.max(1,Math.floor(t/25));
 // Lengths from the first version of the app, for games already in the records.
 const OLD={q5:'4 quarters of 5',q8:'4 quarters of 8',t50:'First to 50',t100:'First to 100'};
-const lenOf=g=>g.target?'First to '+g.target:OLD[g.len]||'';
+const lenOf=g=>g.target?'First to '+(g.t0||g.target)+(g.ot?` · ${otTag(g.ot)}`:''):OLD[g.len]||'';
 const okT=v=>/^\d+$/.test(String(v).trim())&&+v>=5&&+v<=999;
 const lenHint=v=>{if(!okT(v))return 'Type a score from 5 to 999';const n=tos(+v),c=chs(+v),k=sets(+v);return `Each team gets ${n} timeout${n>1?'s':''} per half, plus ${c} challenge${c>1?'s':''} and ${fouls(+v)} intentional fouls for the game. ${k>1?'You get a new crossover and step back every 25 points you score.':'You get 1 crossover and 1 step back.'}`};
 // NBA teams (visual only): ESPN logo code, short name, team, primary and secondary colour.
 const TEAMS=[['atl','ATL','Atlanta Hawks','#E03A3E','#C1D32F'],['bos','BOS','Boston Celtics','#007A33','#BA9653'],['bkn','BKN','Brooklyn Nets','#111111','#FFFFFF'],['cha','CHA','Charlotte Hornets','#1D1160','#00788C'],['chi','CHI','Chicago Bulls','#CE1141','#111111'],['cle','CLE','Cleveland Cavaliers','#860038','#FDBB30'],['dal','DAL','Dallas Mavericks','#00538C','#B8C4CA'],['den','DEN','Denver Nuggets','#0E2240','#FEC524'],['det','DET','Detroit Pistons','#C8102E','#1D42BA'],['gs','GSW','Golden State Warriors','#1D428A','#FFC72C'],['hou','HOU','Houston Rockets','#CE1141','#C4CED4'],['ind','IND','Indiana Pacers','#002D62','#FDBB30'],['lac','LAC','LA Clippers','#C8102E','#1D428A'],['lal','LAL','Los Angeles Lakers','#552583','#FDB927'],['mem','MEM','Memphis Grizzlies','#5D76A9','#12173F'],['mia','MIA','Miami Heat','#98002E','#F9A01B'],['mil','MIL','Milwaukee Bucks','#00471B','#EEE1C6'],['min','MIN','Minnesota Timberwolves','#0C2340','#78BE20'],['no','NOP','New Orleans Pelicans','#0C2340','#C8102E'],['ny','NYK','New York Knicks','#006BB6','#F58426'],['okc','OKC','Oklahoma City Thunder','#007AC1','#EF3B24'],['orl','ORL','Orlando Magic','#0077C0','#C4CED4'],['phi','PHI','Philadelphia 76ers','#006BB6','#ED174C'],['phx','PHX','Phoenix Suns','#1D1160','#E56020'],['por','POR','Portland Trail Blazers','#E03A3E','#111111'],['sac','SAC','Sacramento Kings','#5A2D81','#63727A'],['sa','SAS','San Antonio Spurs','#111111','#C4CED4'],['tor','TOR','Toronto Raptors','#CE1141','#111111'],['utah','UTA','Utah Jazz','#002B5C','#F9A01B'],['wsh','WAS','Washington Wizards','#002B5C','#E31837']];
 const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set();
-const APPV='32 (Dec 27)';
+const APPV='33 (Dec 27)';
 
 /* ---------- state and saving ---------- */
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -304,37 +304,53 @@ function lkFree(c){const o=S.off,k=nD;nD=0;Luck.add(S,o,FT[c-1],Luck.cols(S,o,'f
 // Rebounds: once ties are rerolled, the offense wins 55 of 180. Both sides rolled.
 const lkReb=off=>{lkTry(S.off,off,55/180,1.5,0);lkTry(1-S.off,!off,125/180,0,-1.5)};
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
-function act(fn){const lk0=Luck.mark(S);if(!cAct)undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const was=S.phase,half=S.half,sc=S.score.slice(),st0=S.st.map(x=>({...x}));fx=null;fresh25='';fn();swing(sc,st0);syncHist();save();render();
-  const won=S.phase==='over'&&was!=='over',f=fx||{t:S.off,at:[19,25],end:'none',say:'',quiet:1};if(won)f.win=S.score[0]>S.score[1]?0:1;else if(S.half&&!half)f.half=1;
-  f.msgs=won?[]:news(sc);if(fx||won||f.half||f.msgs.length)play(f);Luck.news(S,lk0,toast)}
+function act(fn){const lk0=Luck.mark(S);if(!cAct)undo.push(JSON.stringify(S));if(undo.length>150)undo.shift();const was=S.phase,half=S.half,lc0=S.lc,sc=S.score.slice(),st0=S.st.map(x=>({...x}));fx=null;fresh25='';fn();swing(sc,st0);syncHist();save();render();
+  const won=S.phase==='over'&&was!=='over',f=fx||{t:S.off,at:[19,25],end:'none',say:'',quiet:1};if(won)f.win=S.score[0]>S.score[1]?0:1;else if(S.half&&!half&&!S.ot||S.phase==='ot'&&was!=='ot')f.half=1;
+  f.msgs=won?[]:S.phase==='ot'&&was!=='ot'?['OVERTIME!']:S.lc&&!lc0?[`LAST CHANCE ${S.names[S.off].toUpperCase()}`]:news(sc);if(fx||won||f.half||f.msgs.length)play(f);Luck.news(S,lk0,toast)}
 // A finished game is saved once; undoing past the final buzzer takes it back out.
 function syncHist(){if(!S)return;const i=H.findIndex(g=>g.id===S.gid);
-  if(S.phase==='over'){const rec=copy({id:S.gid,at:S.at,names:S.names,nba:S.nba,score:S.score,st:S.st,dice:S.dice,lu:Luck.save(S),target:S.target,sv:S.sv,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined,shots:S.shots,court:S.court,win:S.score[0]>S.score[1]?0:1,log:S.log});
+  if(S.phase==='over'){const rec=copy({id:S.gid,at:S.at,names:S.names,nba:S.nba,score:S.score,st:S.st,dice:S.dice,lu:Luck.save(S),target:S.target,ot:S.ot,reg:S.reg,t0:S.t0,sv:S.sv,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined,shots:S.shots,court:S.court,win:S.score[0]>S.score[1]?0:1,log:S.log});
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('bd.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('bd.history',H)}}
 
 /* ---------- rules engine ---------- */
 const ST=()=>({La:0,Lm:0,Ma:0,Mm:0,Ta:0,Tm:0,fta:0,ftm:0,a1:0,fl:0,or:0,dr:0,tov:0,tou:0,cha:0,chw:0,fbp:0,scp:0,ps:0,lead:0,tc:0,inf:0,sta:0,stl:0,bx:0,cx:0,sx:0,mvp:0,
   n2:0,n3:0,p2:0,p3:0,lA:0,lM:0,rA:0,rM:0,sp:0}); // baskets and points by 2s and 3s, grid shots left / right half, possessions that scored
-const pn=()=>S.half?'2nd half':'1st half';
+const pn=()=>S.ot?otName(S.ot):S.half?'2nd half':'1st half';
 const live=()=>S.fb&&!S.second; // the fast-break roll itself
 function log(t,team,k){S.log.push({t,team,k:k||'',p:pn(),sc:S.score.slice()})}
 function fresh(names,nba,target,first){return{sv:2,p0:0,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names,nba,target,tip:first,score:[0,0],half:false,
   to:[tos(target),tos(target)],ch:[chs(target),chs(target)],fo:[fouls(target),fouls(target)],cu:['','',''],fr:null,lk:[[],[]],mv:moves(),ms:[0,0],mvc:null,hot:[0,0],mo:0,off:first,phase:'shot',second:false,fb:false,noch:false,chip:null,ft:null,rr:null,st:[ST(),ST()],dice:[{w:Array(6).fill(0),b:Array(12).fill(0)},{w:Array(6).fill(0),b:Array(12).fill(0)}],shots:[],log:[]}}
 function start(t,fb){Object.assign(S,{off:t,p0:S.score[t],phase:'shot',fb:!!fb,noch:!!fb,second:false,chip:null,mvc:null,wd:null,ft:null,rr:null})}
+// Reaching the target doesn't always end it. Once a team is there and its possession is done, a team within 3 points gets
+// one last roll (S.lc): no timeouts, no rebound. Most points wins, and a tie goes to overtime, which adds 25 to the target and plays by the same rule.
+const OT=25,near=t=>S.score[t]-S.score[1-t]<=3;
+const countTrip=()=>{if(!(S.ft&&S.ft.tech)){const s=S.st[S.off];s.ps++;if(S.score[S.off]>S.p0)s.sp++}};
+function reach(t){if(!near(t)){finish();return}
+  const b=1-t,down=S.score[t]-S.score[b];countTrip();S.ft=null;S.bb=false;S.lc=true;S.fr=null;log(`Last chance! One roll, down ${down}`,b);start(b)}
+function decide(){const [a,b]=S.score;if(a!==b){finish();return}
+  countTrip();S.ft=null;S.fr=null;S.rr=null;S.lc=false;S.phase='ot';log(`Tied at ${a}: overtime!`,null,'score')}
+// Overtime: a fresh tip-off, 25 more points, and one set of everything that comes per 25 points. Nothing carries over.
+function overtime(first){if(!S.ot){S.ot=0;S.reg=S.score.slice();S.t0=S.target}S.ot++;S.target+=OT;S.half=true;S.lc=false;
+  S.to=[1,1];S.ch=[1,1];S.fo=[2,2];S.lk=[[],[]];S.mv=moves();S.ms=S.score.map(x=>setOf(x,S.target));
+  log(`${otName(S.ot)}: first to ${S.target}`,null);start(first)}
+const otName=n=>n>1?`Overtime ${n}`:'Overtime',otTag=n=>n>1?n+'OT':'OT';
 function finish(){
   // The last possession counts too, unless the winning point was a technical free throw.
-  if(!(S.ft&&S.ft.tech)){const s=S.st[S.off];s.ps++;if(S.score[S.off]>S.p0)s.sp++}
+  countTrip();if(S.score[S.off]<=S.score[1-S.off])S.bb=false; // a buzzer-beater has to win it
   S.phase='over';S.rr=null;const w=S.score[0]>S.score[1]?0:1;log(`Final buzzer: ${S.names[w]} win ${S.score[w]}–${S.score[1-w]}`,w,'score')}
 function refill(){S.lk=[[],[]];S.to=[tos(S.target),tos(S.target)]}
 // After a team scores: moving into its next 25 points swaps any unused moves for a new set.
 let fresh25='';
 function bump(t){const n=setOf(S.score[t],S.target);if(n<=S.ms[t]||S.score[t]>=S.target)return;S.ms[t]=n;S.mv.cross[t]=S.mv.step[t]=1;fresh25=`${S.names[t]}: new crossover and step back`;toast(fresh25)}
-function add(n,basket){const t=S.off;S.score[t]+=n;const s=S.st[t];if(live())s.fbp+=n;if(S.second)s.scp+=n;s.lead=Math.max(s.lead,S.score[t]-S.score[1-t]);bump(t);
+function add(n,basket,more){const t=S.off;S.score[t]+=n;const s=S.st[t];if(live())s.fbp+=n;if(S.second)s.scp+=n;s.lead=Math.max(s.lead,S.score[t]-S.score[1-t]);bump(t);
+  if(S.lc){S.bb=!!basket&&n>=3;return false} // decided when the possession ends
   if(S.score[t]<S.target)return false;
   S.bb=!!basket&&n>=3;
+  // Free throws still to come matter if the other team could get a last chance.
+  if(more&&near(t))return false;
   // A winning basket can still be wiped out by an intentional foul.
-  if(basket&&S.fr&&S.fo[1-t]>0)S.phase='last';else finish();if(fx)fx.slow=1;return true}
+  if(basket&&S.fr&&S.fo[1-t]>0)S.phase='last';else reach(t);if(fx&&!S.lc)fx.slow=1;return true}
 // ---- Defense: a challenge buys one of three calls ----
 // Lockdown: S.chip = {w, d, k}: the offense must play row w with d black dice, and black total k is a miss.
 // Each row can be locked once per half by each team (S.lk).
@@ -356,7 +372,7 @@ function steal(n){const o=S.off,t=1-o;Luck.add(S,t,n>=5?1.3:n<=2?-.4:0,[[1.3,1/3
 // Box out: after a miss, the defense takes the rebound with no dice-off.
 function boxOut(){const t=1-S.off;S.ch[t]--;S.st[t].bx++;log('Box out: takes the rebound',t);fx={t:S.off,at:[19,25],end:'none',say:'BOX OUT!'};defBoard()}
 // The possession is over: halftime comes when a team reaches half the target, then it's the other team's ball.
-function end(turnover){const t=S.off;S.st[t].ps++;if(S.score[t]>S.p0)S.st[t].sp++;
+function end(turnover){if(S.lc){decide();return}const t=S.off;S.st[t].ps++;if(S.score[t]>S.p0)S.st[t].sp++;
   if(!S.half&&Math.max(...S.score)>=S.target/2){log(`Halftime: ${S.score[0]}–${S.score[1]}. Timeouts refill`,null);S.half=true;refill();toast('Halftime: timeouts refill'+(fresh25?`. ${fresh25}`:''))}
   start(1-t,turnover)}
 // Where a shot lands on the court drawing (feet; team 0 shoots at the left basket, team 1 at the right).
@@ -373,9 +389,10 @@ function shoot(s,w,b){const o=S.off,st=S.st[o],lk=s==='M'?S.chip:null,cov=!!lk&&
   const half=s==='M'?(b<7?'l':'r'):'';
   if(hit||v==='M'){S.hot[o]=0;st[s+'a']++;if(half)st[half+'A']++;plot(0);show(hit?'block':'miss',hit?'BLOCKED!':'MISS');log(`${tag}: ${hit?'shut down, no good':'miss'}`,o);missed(s,hit,mc);return}
   // A technical goes against the team that rolled it: the other team shoots 1 free throw and has the ball next, make or miss.
+  if(v==='TECH'&&S.lc){show('none','TECH!');st.tc++;log(`${tag}: technical foul!`,o,'bad');end();return}
   if(v==='TECH'){show('none','TECH!');st.tc++;st.ps++;log(`${tag}: technical foul! ${S.names[1-o]} shoot 1 free throw and get the ball`,o,'bad');Object.assign(S,{off:1-o,second:false,fb:false,rr:null,ft:{n:1,i:0,made:0,tech:1},phase:'ft'});return}
-  if(v==='D2'){show('steal','STOLEN!');S.d2=true;log(`${tag}: stolen! ${S.names[1-o]} score 2`,o,'bad');if(S.to[o]>0)S.phase='to';else turnover();return}
-  if(v==='TO'){show('steal','TURNOVER');log(`${tag}: TO`,o,'bad');if(S.to[o]>0)S.phase='to';else turnover();return}
+  if(v==='D2'){show('steal','STOLEN!');S.d2=true;log(`${tag}: stolen! ${S.names[1-o]} score 2`,o,'bad');if(S.to[o]>0&&!S.lc)S.phase='to';else turnover();return}
+  if(v==='TO'){show('steal','TURNOVER');log(`${tag}: TO`,o,'bad');if(S.to[o]>0&&!S.lc)S.phase='to';else turnover();return}
   const n=+v[0],x=v[1];
   if(x==='F'){show('none',`FOUL! ${n} SHOTS`);st.fl++;S.ft={n,i:0,made:0};S.phase='ft';log(`${tag}: fouled, ${n} free throws`,o);return}
   st[s+'a']++;st[s+'m']++;if(half){st[half+'A']++;st[half+'M']++}if(n>=3){st.n3++;st.p3+=n}else{st.n2++;st.p2+=n}plot(1);show('in',x==='A'?`+${n} AND 1!`:'+'+n,old);fx.cash=n>=3;fx.four=n>=4;if(mc)st.mvp+=n;S.hot[o]++;if(S.hot[o]===3)fx.say+=' ON FIRE!';if(s==='L'&&Math.random()<.45){fx.dunk=1;fx.say='DUNK! '+fx.say}
@@ -383,7 +400,9 @@ function shoot(s,w,b){const o=S.off,st=S.st[o],lk=s==='M'?S.chip:null,cov=!!lk&&
   log(`${tag}: ${n} points${x==='A'?' and 1!':''}`,o,'score');
   // Crossovers and step backs can't be wiped out by an intentional foul.
   S.fr=mc?null:{rr:S.rr,by:1-o,n,and:x==='A',ln:S.log.length-1};const fr=S.fr;
-  if(add(n,true)){syncScore();return}syncScore();
+  if(add(n,true,x==='A')){syncScore();return}syncScore();
+  // A last-chance basket that ties or wins can still be fouled away.
+  if(S.lc){fx.slow=1;if(x!=='A'&&S.score[o]>=S.score[1-o]&&fr&&S.fo[1-o]>0){S.phase='last';return}}
   if(x==='A'){S.ft={n:1,i:0,made:0};S.phase='ft'}else end();S.fr=fr}
 const syncScore=()=>{for(let i=S.log.length-1;i>=0&&i>S.log.length-3;i--)S.log[i].sc=S.score.slice()};
 // Intentional foul: wipe out the basket just made; the shooter takes free throws instead,
@@ -393,16 +412,17 @@ function foul(){const f=S.fr,ns=foulFT(f);fx={t:1-f.by,at:[19,25],end:'none',say
   S.fo[d]--;S.st[d].inf++;S.st[S.off].fl++;log(`Intentional foul: basket wiped out, ${ns} free throws instead`,d)}
 function turnover(){const o=S.off;S.st[o].tov++;
   // Stolen and scored (custom square): the defense gets 2, then the offense has the ball again.
-  if(S.d2){const d=1-o,a=S.st[d];S.d2=false;S.score[d]+=2;a.lead=Math.max(a.lead,S.score[d]-S.score[o]);bump(d);log(`Steal and score for ${S.names[d]}`,d,'score');if(S.score[d]>=S.target){finish();return}S.off=d;S.p0=1e9;end();S.st[d].ps--;S.st[o].ps++;return}
+  if(S.d2){const d=1-o,a=S.st[d];S.d2=false;S.score[d]+=2;a.lead=Math.max(a.lead,S.score[d]-S.score[o]);bump(d);log(`Steal and score for ${S.names[d]}`,d,'score');if(S.lc){decide();return}if(S.score[d]>=S.target){reach(d);return}S.off=d;S.p0=1e9;end();S.st[d].ps--;S.st[o].ps++;return}
   log(`Turnover: fast break for ${S.names[1-o]}`,o,'bad');end(true)}
 // After any miss: a dice-off for the rebound, however many times the offense has already rebounded.
-function missed(s,hit,mc){if(hit){log('Shut down: the defense gets the ball',1-S.off);defBoard();return} // a lockdown miss has no rebound
+function missed(s,hit,mc){if(S.lc){if(fx)fx.slow=1;end();return} // the one roll is gone: no rebound, no timeout
+  if(hit){log('Shut down: the defense gets the ball',1-S.off);defBoard();return} // a lockdown miss has no rebound
   S.bd={hit:!!hit,mc:!!mc,erase:s!=='FT'&&!hit&&!mc&&S.to[S.off]>0};S.phase='board'}
 function defBoard(){S.st[1-S.off].dr++;end()}
 function free(c){const o=S.off,f=S.ft,g=FT[c-1];lkFree(c);S.rr=null;S.fr=null;S.dice[o].b[c-1]++;f.i++;S.st[o].fta++;fx={t:o,at:[19,25],end:g?'in':'miss',say:g?'+1':'MISS',old:g?S.score[o]:null,fire:S.hot[o]>=3};
   log(`Free throw ${f.i} of ${f.n} (rolled ${c}): ${g?'good':'miss'}`,o,g?'score':'');
-  if(g){f.made++;S.st[o].ftm++;const w=add(1);syncScore();if(w)return}
-  if(f.i<f.n)return;S.ft=null;if(f.tech){start(o);return}if(g)end();else missed('FT')}
+  if(g){f.made++;S.st[o].ftm++;const w=add(1,false,f.i<f.n);syncScore();if(w)return}
+  if(f.i<f.n)return;if(!S.lc&&S.score[o]>=S.target){reach(o);return}S.ft=null;if(f.tech){start(o);return}if(g)end();else missed('FT')}
 // Timeout: go back to just before the roll, minus one timeout. The dice that were rolled still count in the dice stats.
 function timeout(){fx={t:S.off,at:[19,25],end:'none',say:'TIMEOUT'};const o=S.off,keep={log:S.log,dice:S.dice,lu:S.lu,cu:S.cu,court:S.court};S=Object.assign(copy(S.rr),keep,{rr:null,chip:null,noch:true,phase:'shot'});S.to[o]--;S.st[o].tou++;log('Timeout: erase it and roll again',o)}
 
@@ -425,7 +445,7 @@ function news(old){const m=[],up=[0,1].find(t=>S.score[t]>old[t]);if(up==null||S
   if(n[0]===n[1])m.push('TIE GAME');
   const p=flow(S).p;let i=p.length-1;while(i>0&&p[i-1][1-up]===p[i][1-up])i--;const run=n[up]-p[i][up],before=run-(n[up]-old[up]);
   if(run>=8&&Math.floor(run/4)>Math.floor(before/4))m.push(`${nm1} ${run}–0 RUN`);
-  if(S.target>=11&&S.phase!=='last'&&S.target-n[up]<=3&&S.target-old[up]>3)m.push(`GAME POINT ${nm1}`);
+  if(S.target>=11&&S.phase!=='last'&&!S.lc&&S.target>n[up]&&S.target-n[up]<=3&&S.target-old[up]>3)m.push(`GAME POINT ${nm1}`);
   return m}
 function flash(ms){const b=document.querySelector('.stage .sb');if(!b||!ms.length)return;const d=document.createElement('div');d.className='msg';d.setAttribute('role','status');b.append(d);let i=0;(function next(){if(!d.isConnected)return;if(i>=ms.length){d.remove();return}d.innerHTML=`<span>${esc(ms[i++])}</span>`;setTimeout(next,1700)})()}
 function banner(a,b){document.querySelectorAll('.bnr').forEach(x=>x.remove());const d=document.createElement('div');d.className='bnr';d.setAttribute('role','status');d.innerHTML=`<b>${esc(a)}</b><span>${esc(b)}</span>`;document.body.append(d);setTimeout(()=>d.remove(),3400)}
@@ -538,7 +558,7 @@ const A={
     if(i>=0&&!S.cu[i]&&!(S.chip&&S.chip.k===+k)){pick(i,[+w,+k]);return}
     act(()=>shoot(s,+w||0,+k||0))},
   foul(){act(foul)},
-  buzzer(){act(()=>{finish();fx={t:S.score[0]>S.score[1]?0:1,at:[19,25],end:'none',say:S.bb?'':'FINAL BUZZER!'}})},
+  buzzer(){act(()=>{if(S.lc)decide();else reach(S.off);if(S.phase!=='over')return;fx={t:S.score[0]>S.score[1]?0:1,at:[19,25],end:'none',say:S.bb?'':'FINAL BUZZER!'}})},
   mute(){ls.set('dice.mute',!ls.get('dice.mute'));if(!ls.get('dice.mute')){wake();setTimeout(()=>snd('swish'),250)}render()},
   crt(){dlg(`<h3>Pick a court</h3>${courts(okC(S.court),S.nba)}<div class="row"><button class="ghost" data-a="close">Done</button></div>`,1)},
   court(b){const k=b.dataset.v;if(S){S.court=okC(k);syncHist();save();render();A.crt()}else{draft.court=k;ls.set('bd.court',k);render()}
@@ -557,6 +577,8 @@ const A={
   rf(b){crunch(async()=>{const k=await blacks(+b.dataset.v);act(()=>free(k))})},
   rst(){crunch(async()=>{const n=d6();await tray([['w',n]],n>4?'Steal!':n<3?'Beaten':'Play on');act(()=>steal(n))})},
   rrb(){crunch(rebound)},
+  ot(b){act(()=>overtime(+b.dataset.v))},
+  rot(){crunch(async()=>{let a,b;do{a=d6();b=d6();await tray([['w',a],['b',b]],a===b?'Tie! Roll again':`${S.names[a>b?0:1]} win the tip`)}while(a===b);act(()=>overtime(a>b?0:1))})},
   offm(){S.phase='off';render()},
   move(b){const m=b.dataset.v;act(()=>move(m))},
   goLock(){S.phase='lock';lkp=null;render()},
@@ -669,11 +691,11 @@ const LIT=['012345','12','01634','01236','1256','02356','023456','012','0123456'
 const FLAME='M0-10Q1.5-6 4-4Q6-1.5 5 1.5Q4 5 0 5Q-4 5-5 1.5Q-6-1.5-3.5-4Q-3-2.5-2-2.5Q-2.5-6.5 0-10Z';
 const BALL='<svg class="bl" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><circle r="1" fill="#ee7a2b" stroke="#1d1714" stroke-width=".14"/><path d="M-1 0H1M0-1V1M-.7-.7Q-.1 0-.7.7M.7-.7Q.1 0 .7.7" fill="none" stroke="#1d1714" stroke-width=".14"/></svg>';
 const led=(n,d=2)=>`<span class="led" role="img" aria-label="${n}">${String(n).padStart(d,' ').split('').map(ch=>`<svg viewBox="4 1 28 64" aria-hidden="true">${SEG.map((p,i)=>`<path d="${p}" fill="currentColor" ${ch!==' '&&LIT[ch].includes(i)?'':'fill-opacity=".11"'}/>`).join('')}</svg>`).join('')}</span>`;
-function team(t){const has=S.off===t&&S.phase!=='over',r=(n,l,f)=>`<span aria-label="${n} ${f} left">${l} <b>${n}</b></span>`;
+function team(t){const has=S.off===t&&S.phase!=='over'&&S.phase!=='ot',r=(n,l,f)=>`<span aria-label="${n} ${f} left">${l} <b>${n}</b></span>`;
   return `<div class="tm${has?' has':''}"><h2>${logo(S.nba[t])}<span>${nm(t)}</span>${S.hot[t]>=3?'<svg class="hotf" viewBox="-6 -10 12 15" role="img" aria-label="on fire"><path d="'+FLAME+'"/></svg>':''}${has?BALL:''}</h2><div class="pts" data-t="${t}">${led(S.score[t],S.target>90?3:2)}</div><div class="res">${r(S.to[t],'T.O.','timeouts')}${r(S.ch[t],'Chal','challenges')}${r(S.fo[t],'Fouls','intentional fouls')}${r(S.mv.cross[t]+S.mv.step[t],'Moves','offensive moves')}</div></div>`}
-const board=()=>`<section class="sb" aria-label="Scoreboard">${team(0)}<div class="mid"><span>Half <b>${S.phase==='over'?'Final':S.half?2:1}</b></span><span>To <b>${S.target}</b></span></div>${team(1)}</section>`;
-const top=()=>`<div class="stage"><div class="lc"><div class="cw">${court(S.shots,S.nba,S.court,['over','last'].includes(S.phase)?null:S.off)}</div>${meter()}</div>${board()}</div>`;
-const sitV=h=>{const lg=S.log[S.log.length-1];return `<div class="sit"><div><b>${BALL}${h}</b>${lg?`<p class="last">${lg.team==null?'':esc(S.names[lg.team])+': '}${esc(lg.t)}</p>`:''}</div>${S.cpu&&S.cpu.app?'':`<button data-a="undo" ${undo.length?'':'disabled'}>Undo</button>`}</div>`};
+const board=()=>`<section class="sb" aria-label="Scoreboard">${team(0)}<div class="mid"><span>${S.phase==='over'?`<b>Final${S.ot?' '+otTag(S.ot):''}</b>`:S.ot||S.phase==='ot'?`<b>${otTag(S.ot||1)}</b>`:`Half <b>${S.half?2:1}</b>`}</span><span>To <b>${S.target}</b></span></div>${team(1)}</section>`;
+const top=()=>`<div class="stage"><div class="lc"><div class="cw">${court(S.shots,S.nba,S.court,['over','last','ot'].includes(S.phase)?null:S.off)}</div>${meter()}</div>${board()}</div>`;
+const sitV=h=>{if(S.lc)h=h.replace(/ (ball|second chance|fast break!)( Layup or three\?)?$/,(m,a)=>a==='fast break!'?m:`: last chance, down ${S.score[1-S.off]-S.score[S.off]}`);const lg=S.log[S.log.length-1];return `<div class="sit"><div><b>${BALL}${h}</b>${lg?`<p class="last">${lg.team==null?'':esc(S.names[lg.team])+': '}${esc(lg.t)}</p>`:''}</div>${S.cpu&&S.cpu.app?'':`<button data-a="undo" ${undo.length?'':'disabled'}>Undo</button>`}</div>`};
 const foulBtn=bare=>S.fr&&!(S.cpu&&S.fr.by===S.cpu.t)&&S.fo[S.fr.by]>0?`${bare?'':'<div class="row">'}<button class="bad" data-a="foul">${nm(S.fr.by)}: foul that ${S.fr.n}${S.fr.and?'+1':''} (${S.fo[S.fr.by]} left)</button>${bare?'':'</div>'}`:'';
 function panel(){return (S.cpu&&cpuPanel())||panel2()}
 function panel2(){const o=S.off,d=1-o,ph=S.phase,lg=S.log[S.log.length-1],last=lg?`<p class="last">${lg.team==null?'':esc(S.names[lg.team])+': '}${esc(lg.t)}</p>`:'';
@@ -695,7 +717,8 @@ function panel2(){const o=S.off,d=1-o,ph=S.phase,lg=S.log[S.log.length-1],last=l
     return `${sit(nm(o)+(S.second?' second chance':' ball'))}<div class="row duo">${foulBtn(1)}${S.chip||S.cpu?'':`<button class="org" data-a="chal" ${ok?'':'disabled'}>${nm(d)}: challenge (${S.ch[d]} left)</button>`}<button class="lt" data-a="offm" ${S.mv.cross[o]+S.mv.step[o]?'':'disabled'}>${nm(o)}: ${S.chip?'beat it with a move':'move'} (${S.mv.cross[o]+S.mv.step[o]} left)</button></div>
     ${S.chip?`<div class="note lkn"><b>Row ${S.chip.w}, ${S.chip.d===1?'1 black die':'2 black dice'}.</b> A miss is ${nm(d)} ball.</div>`:''}
     ${chart()}`}
-  if(ph==='last')return `<div class="prompt"><p class="big">${nm(o)} hit the winning shot!</p><p>${nm(d)} can use an intentional foul to wipe it out and make them shoot ${S.fr?foulFT(S.fr):2} free throws instead.</p><div class="row"><button class="pri" data-a="buzzer">Final buzzer: ${nm(o)} win</button></div>${foulBtn()}</div>`;
+  if(ph==='last'){const tie=S.score[0]===S.score[1],lc=!S.lc&&near(o);return `<div class="prompt"><p class="big">${S.lc?tie?`${nm(o)} tied it on the last chance!`:`${nm(o)} took the lead on the last chance!`:`${nm(o)} reached ${S.target}!`}</p><p>${nm(d)} can use an intentional foul to wipe the basket out and make them shoot ${S.fr?foulFT(S.fr):2} free throws instead.${lc?` Or take one last roll, down ${S.score[o]-S.score[d]}: no timeouts, no rebound, and a tie goes to overtime.`:''}</p><div class="row"><button class="pri" data-a="buzzer">${S.lc&&tie?'Go to overtime':lc?`${nm(d)}: take the last chance`:`Final buzzer: ${nm(o)} win`}</button></div>${foulBtn()}</div>`}
+  if(ph==='ot')return `<div class="prompt"><p class="big">Tied at ${S.score[0]}! Overtime</p><p>First to <b>${S.target+OT}</b>. Each team gets 1 timeout, 1 challenge, 2 intentional fouls, 1 crossover and 1 step back. Nothing carries over.</p>${S.cpu&&S.cpu.app?'<div class="row"><button class="pri" data-a="rot">Roll for the tip</button></div>':`<p>Each team rolls a die. Who won the tip?</p><div class="row">${[0,1].map(t=>`<button class="pri" data-a="ot" data-v="${t}">${nm(t)}</button>`).join('')}</div>`}</div>`;
   if(ph==='ft'){const f=S.ft;return `${foulBtn()}<div class="prompt"><p class="big">${nm(o)} ${f.tech?'technical free throw':`free throw ${f.i+1} of ${f.n}`}</p><p>${f.tech?'Make or miss, they have the ball next. ':''}Roll 1 or 2 black dice and tap the total.${f.i?` Made ${f.made} so far.`:''}</p><div class="ftr">${FT.map((g,i)=>`<button class="cl${g?' g':' m'}" data-a="ft" data-k="${i+1}"><small>${i+1}</small>${g?'GOOD':'MISS'}</button>`).join('')}</div></div>`}
   if(ph==='to')return `<div class="prompt"><p class="big">${nm(o)} ${S.d2?'had it stolen':'rolled a TO'}</p><p>${S.d2?`Spend a timeout to erase it and roll again, or ${nm(d)} score 2 and ${nm(o)} get the ball back.`:`Spend a timeout to erase it and roll again, or turn it over and give ${nm(d)} a fast break (a layup or a three).`}</p><div class="row"><button class="pri" data-a="timeout">Use timeout (${S.to[o]} left)</button><button class="bad" data-a="noTO">${S.d2?`${nm(d)} score 2`:'Turnover'}</button></div></div>`;
   if(ph==='board'){const b=S.bd,t=b.erase?`<button class="ghost" data-a="timeout">${nm(o)} timeout: erase the miss (${S.to[o]} left)</button>`:'';
@@ -733,7 +756,7 @@ function stats(g){const s=t=>g.st[t],fl=flow(g),m=[0,1].map(t=>split(s(t),g.scor
     ...(v2?[['One-die side','Columns 1–6, made and tried',t=>ma(s(t).lM,s(t).lA)],['Two-dice side','Columns 7–12, made and tried',t=>ma(s(t).rM,s(t).rA)]]:[]),
     ['Points from 3s','Share of all points',t=>n1(m[t].p3,g.score[t])],['Points from free throws','Share of all points',t=>n1(m[t].ft,g.score[t])],
     ['Turnover rate','Turnovers per possession',t=>n1(s(t).tov,s(t).ps),-1],['Offensive rebound rate','Own misses rebounded',t=>n1(s(t).or,s(t).or+s(1-t).dr),1],
-    ['Longest run','Most points in a row',t=>fl.run[t],1],...(fl.half?[['First half','Points by halftime',t=>fl.half[t],1],['Second half','Points after halftime',t=>g.score[t]-fl.half[t],1]]:[])],num=v=>parseFloat(v);
+    ['Longest run','Most points in a row',t=>fl.run[t],1],...(fl.half?[['First half','Points by halftime',t=>fl.half[t],1],['Second half','Points after halftime',t=>(g.reg?g.reg[t]:g.score[t])-fl.half[t],1]]:[]),...(g.ot?[['Overtime','Points after regulation',t=>g.score[t]-g.reg[t],1]]:[])],num=v=>parseFloat(v);
   const head=c=>`<thead><tr><th></th>${c}</tr></thead>`,nn=t=>`${logo(g.nba&&g.nba[t])} ${esc(g.names[t])}`;
   return `${Luck.game(g.names,g.lu)}${g.target||!g.line||!/^q/.test(g.len)?'':`<div class="scroll"><table>${head(g.line[0].map((_,i)=>`<th>${i>3?'OT'+(i>4?i-3:''):'Q'+(i+1)}</th>`).join('')+'<th>Total</th>')}<tbody>${[0,1].map(t=>`<tr><td>${nn(t)}</td>${g.line[t].map(v=>`<td>${v}</td>`).join('')}<td class="w">${g.score[t]}</td></tr>`).join('')}</tbody></table></div>`}
   <h3>Where the points came from</h3>${mix([0,1].map(t=>({n:esc(g.names[t]),pts:g.score[t],m:m[t]})))}
@@ -758,8 +781,9 @@ function rulesV(){const sec=(t,a,o)=>`<details${o?' open':''}><summary>${t}</sum
   ${sec('Offense: moves',[h('You get 1 crossover and 1 step back for each 25 points you score. In a game to 50, that’s one set for your first 25 points and another for the last 25.'),h('Use them or lose them: when your own score reaches the next 25, anything unused is gone and you get a new set. It goes by your score, not your opponent’s.'),h('Call one before you roll and you take that shot instead of using the grid.'),h('<b>Crossover:</b> a layup with contact. White die: 2–3 is good for 2 points, 4–6 is a 2+1, and 1 is a miss.'),h('<b>Step back:</b> an open three. Black die: 3–6 is good for 3 points, 1–2 is a miss.'),h('Both are better than a normal roll, and better than the same shots on a fast break.'),h('The defense can’t challenge either one. If you’ve been locked down, a move gets you out of it and the challenge is still spent.'),h('A miss is rebounded as usual, but you can’t use a timeout to erase it.'),h('The defense can’t wipe out a made crossover or step back with an intentional foul.')])}
   ${sec('Defense: challenges',[h('Each team gets 1 challenge for every 25 points of the winning score: 1 in a game to 25, 2 to 50, 4 to 100. They last the whole game and don’t refill, so pick your spots. Spend each one on a lockdown, a steal or a box out. Only one call per roll.'),h('<b>Lockdown</b> (before the roll): pick the white-die row, choose 1 or 2 black dice, and cover one number in that row. The offense rolls only the black dice. The covered number is a miss. Any miss on that roll goes straight to the defense, with no rebound and no timeout. You can lock each row once per half.'),h('<b>Steal</b> (before the roll): roll one die. 5–6 takes the ball and you’re on a fast break. 3–4, play goes on. 1–2, you’re beaten and the offense gets a fast break. A timeout can’t undo a steal.'),h('<b>Box out</b> (after a miss): take the rebound with no dice-off. It works on missed free throws too.'),h('You can’t call a lockdown or a steal on a fast break, on free throws, or right after a timeout.')])}
   ${sec('Luck meter',['Every roll is compared with what those dice usually give from that spot, so only the dice count, not your decisions. Only your own rolls count.','50 is dead average. “Better dice than 80% of games” means very few games go that well.','Rare streaks pop up when they happen, but only with odds of 1 in 75 or longer, like rolling a 4 three times in a row (1 in 216). They’re listed on the Stats tab.','Rolls erased by a timeout still count, since they were really rolled. It never changes the game.'])}
+  ${sec('Last chance and overtime',[h('<b>Last chance:</b> when a team reaches the winning score and the other team is within 3 points, that team gets one last roll.'),h('You can’t use timeouts, and a miss, TO or TECH ends the game with no rebound. You can still call a crossover or step back if you have one, and free throws you earn are all shot.'),h('The defense can still use a challenge before the roll, or an intentional foul on a basket that ties or wins.'),h('Most points wins. Down 101–98, a 2 isn’t enough, a 3 ties it and a 3+1 can win it.'),h('<b>Overtime:</b> a tie means a new tip-off and 25 more points, so a game to 100 becomes first to 125.'),h('Each team starts overtime with 1 timeout, 1 challenge, 2 intentional fouls, 1 crossover and 1 step back. Nothing carries over.'),h('The last chance works the same way in overtime, and another tie means another overtime.')])}
   ${sec('Momentum meter',['The bar under the court leans toward the team that’s rolling. Baskets, stops, steals and rebounds pull it your way, and turnovers push it back.','It drifts toward the middle over time, and a timeout cuts it in half.','It’s just for show and never changes the odds.'])}
-  ${sec('Winning',['Pick any winning score from 5 to 999. The first team to reach it wins on the spot.','Halftime comes when a team reaches half that score. Timeouts refill.'])}
+  ${sec('Winning',['Pick any winning score from 5 to 999. The first team to reach it wins, unless the other team earns a last chance.','Halftime comes when a team reaches half that score. Timeouts refill.'])}
   <p class="mut">Based on the official rules of Basketball Dice by The Board Haus. This is a fan-made app and isn’t affiliated with them.</p><p class="mut">Sounds from Freesound. Swish: “Basketball Net Swish Sound” by Hann90 (CC0). Rim: “basketball.wav” by reedhos (CC0). Crowd: “cheering and clapping crowd 2” by AlaskaRobotics (CC0). Cash register: “Cash Register Purchase” by Zott820 (CC0), mixed from sounds by CapsLok, ceremonialchapstick and UncleSigmund (“coinbank”, CC BY 4.0). All trimmed.</p></section>`}
 /* ---------- hours logged ---------- */
 // Counts only while the app is open on a screen that's on. If the device sleeps, timers stop, and any gap longer than a few
@@ -788,7 +812,7 @@ function recordsv(){
   const years=[...new Set(H.map(g=>String(new Date(g.at).getFullYear())))].sort().reverse(),T=totals(),sel=who&&T.find(a=>key(a.name)===who);
   return `<div class="row"><label for="yr" class="sr">Show</label><select id="yr" class="sel"><option value="all">All time</option>${years.map(y=>`<option value="${y}"${yr===y?' selected':''}>${y}</option>`).join('')}${H.some(g=>g.cpu)?`<option value="cpu"${yr==='cpu'?' selected':''}>vs Computer</option>`:''}</select></div>${sel?detail(sel):''}
   <h3>Standings · tap a name</h3><div class="scroll"><table class="std"><thead><tr><th>Name</th><th>W–L</th><th>Pts/G</th><th>Opp/G</th><th>FG</th><th>FT</th></tr></thead><tbody>${T.map(a=>`<tr tabindex="0" role="button" data-a="who" data-v="${esc(key(a.name))}" class="${sel===a?'on':''}"><td>${logo(a.nba)} ${esc(a.name)}</td><td>${a.w}–${a.l}</td><td>${pg(a.pts,a.gp)}</td><td>${pg(a.opp,a.gp)}</td><td>${pct(fgm(a.st),fga(a.st))}</td><td>${pct(a.st.ftm,a.st.fta)}</td></tr>`).join('')}</tbody></table></div>
-  <h3>Game history</h3><ul class="gl">${games().map(g=>`<li><button data-a="game" data-v="${esc(g.id)}"><span>${day(g.at)}${g.qtr>4?' · OT':''}${g.cpu?' · '+LV[g.cpu.lv]:''}</span><b>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</b></button></li>`).join('')}</ul>${hoursv()}${bk}`}
+  <h3>Game history</h3><ul class="gl">${games().map(g=>`<li><button data-a="game" data-v="${esc(g.id)}"><span>${day(g.at)}${g.qtr>4?' · OT':g.ot?' · '+otTag(g.ot):''}${g.cpu?' · '+LV[g.cpu.lv]:''}</span><b>${esc(g.names[0])} ${g.score[0]} – ${g.score[1]} ${esc(g.names[1])}</b></button></li>`).join('')}</ul>${hoursv()}${bk}`}
 function detail(a){const s=a.st,n=a.gp,r=[['Points',a.pts],['Points allowed',a.opp],['Possessions',s.ps],['Grid shots',ma(s.Mm,s.Ma),pct(s.Mm,s.Ma)],['Layups',ma(s.Lm,s.La),pct(s.Lm,s.La)],['Threes',ma(s.Tm,s.Ta),pct(s.Tm,s.Ta)],['Free throws',ma(s.ftm,s.fta),pct(s.ftm,s.fta)],['And 1s',s.a1],['Offensive rebounds',s.or],['Defensive rebounds',s.dr],['Took the lead',a.claim],['Lead changes',a.lch],['Turnovers',s.tov],['Second-chance points',s.scp],['Fast-break points',s.fbp],['Lockdown stops',ma(s.chw,s.cha),pct(s.chw,s.cha)],['Steals',ma(s.stl,s.sta),pct(s.stl,s.sta)],['Box outs',s.bx],['Crossovers',s.cx],['Step backs',s.sx],['Points on moves',s.mvp],['Technical fouls',s.tc],['Intentional fouls',s.inf],['Timeouts used',s.tou]];
   return `<section class="card"><div class="ch"><h2>${esc(a.name)}</h2><button class="ghost" data-a="who" data-v="">Close</button></div><div class="kp"><div><b>${a.w}–${a.l}</b><span>record</span></div><div><b>${pg(a.pts,n)}</b><span>points a game</span></div><div><b>${a.hi}</b><span>best score</span></div><div><b>${s.lead}</b><span>biggest lead</span></div></div>
   <div class="scroll"><table><thead><tr><th></th><th>Total</th><th>Per game or %</th></tr></thead><tbody>${r.map(([l,v,p])=>`<tr><td>${l}</td><td>${v}</td><td>${p||pg(v,n)}</td></tr>`).join('')}</tbody></table></div><h3>Where the points came from</h3>${mix([{n:'All games',pts:a.pts,m:{n2:a.n2,n3:a.n3,p2:a.p2,p3:a.p3,ft:s.ftm,o:Math.max(0,a.pts-a.p2-a.p3-s.ftm)}}])}
@@ -801,7 +825,7 @@ function cleanGame(g){const N=v=>Number.isFinite(+v)?+v:0,str=(v,n)=>String(v==n
   if(!g||!g.id||!Array.isArray(g.names)||!Array.isArray(g.score)||!Array.isArray(g.st))return null;
   const st=two(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);return o}),sc=two(t=>N(g.score[t]));if(sc[0]===sc[1])return null;
   const arr=(a,n)=>Array.from({length:n},(_,i)=>N((a||[])[i])),q=Math.max(1,Math.min(20,N(g.qtr)||1));
-  return{id:str(g.id,40),at:N(g.at)||Date.now(),names:two(t=>str(g.names[t],16)||'Team'),nba:two(t=>TM[(g.nba||[])[t]]?g.nba[t]:''),score:sc,st,dice:two(t=>{const d=(g.dice||[])[t]||{};return{w:arr(d.w,6),b:arr(d.b,12)}}),lu:Luck.clean(g.lu),target:okT(g.target)?+g.target:0,sv:N(g.sv),...(g.cpu?{cpu:{t:g.cpu.t?1:0,lv:Math.max(0,Math.min(2,N(g.cpu.lv)))}}:{}),court:okC(g.court),...(OLD[g.len]?{len:g.len,qtr:q,line:two(t=>arr((g.line||[])[t],q))}:{}),
+  return{id:str(g.id,40),at:N(g.at)||Date.now(),names:two(t=>str(g.names[t],16)||'Team'),nba:two(t=>TM[(g.nba||[])[t]]?g.nba[t]:''),score:sc,st,dice:two(t=>{const d=(g.dice||[])[t]||{};return{w:arr(d.w,6),b:arr(d.b,12)}}),lu:Luck.clean(g.lu),target:okT(g.target)?+g.target:0,sv:N(g.sv),...(N(g.ot)>0&&okT(g.t0)?{ot:Math.min(20,Math.floor(N(g.ot))),t0:+g.t0,reg:arr(g.reg,2)}:{}),...(g.cpu?{cpu:{t:g.cpu.t?1:0,lv:Math.max(0,Math.min(2,N(g.cpu.lv)))}}:{}),court:okC(g.court),...(OLD[g.len]?{len:g.len,qtr:q,line:two(t=>arr((g.line||[])[t],q))}:{}),
     shots:(Array.isArray(g.shots)?g.shots:[]).slice(0,600).map(s=>({t:s.t?1:0,s:SHOT[s.s]?s.s:'M',m:s.m?1:0,x:N(s.x),y:N(s.y)})),win:sc[0]>sc[1]?0:1,
     log:(Array.isArray(g.log)?g.log:[]).slice(0,2000).map(e=>({t:str(e.t,200),team:e.team===0||e.team===1?e.team:null,k:['score','bad'].includes(e.k)?e.k:'',p:esc(str(e.p,10)),sc:arr(e.sc,2)}))}}
 // Adds a backup's games to the ones here (also used by the home screen's Restore).
@@ -837,9 +861,10 @@ async function tray(D,label,who){const g=S.gid,still=matchMedia('(prefers-reduce
 async function blacks(d,pre=''){nD=d;const v=[d6()];if(d===2)v.push(d6());const k=v.reduce((a,b)=>a+b,0);await tray(v.map(x=>['b',x]),`${pre}Black ${k}`);return k}
 async function rebound(){const o=S.off;let a,b,c;do{a=d6();b=d6();c=d6();await tray([['w',c],['b',a],['b',b]],c===Math.max(a,b)?'Tie! Roll again':c>Math.max(a,b)?`${S.names[o]} rebound`:`${S.names[1-o]} rebound`)}while(c===Math.max(a,b));cAct=true;try{c>Math.max(a,b)?A.oreb():A.dreb()}finally{cAct=false}}
 /* what a square is worth to the side with the ball; need = points to win */
-function worth(v,need,locked){if(v==='')v='2';if(v==='M')return locked?0:.47;if(v==='TO')return locked?-.2:-.1;if(v==='TECH')return -.9;if(v==='D2')return -2;const n=+v[0],p=v[1]==='F'?n*.86:n+(v[1]==='A'?.86:0);return Math.min(p,need+.4)+(p>=need?2:0)}
+function worth(v,need,locked){if(v==='')v='2';
+  if(S.lc){const m=+v[0];if(!m)return 0;const x=v[1],val=p=>p>=need?2:p===need-1?1:0;return x==='F'?(m>=need?1.8*.86**need:m===need-1?.86**m:0):x==='A'?.86*val(m+1)+.14*val(m):val(m)}if(v==='M')return locked?0:.47;if(v==='TO')return locked?-.2:-.1;if(v==='TECH')return -.9;if(v==='D2')return -2;const n=+v[0],p=v[1]==='F'?n*.86:n+(v[1]==='A'?.86:0);return Math.min(p,need+.4)+(p>=need?2:0)}
 function rowEV(w,d,need,cover){const p=dieP(d);let a=0,n=0;for(const k in p){n+=p[k];a+=p[k]*(+k===cover?0:worth(at(w-1,k-1),need,cover!=null))}return a/n}
-const need=t=>S.target-S.score[t],trips=()=>Math.max(2,(S.target-Math.max(...S.score))/1.9);
+const need=t=>S.lc&&t===S.off?S.score[1-t]-S.score[t]+1:S.target-S.score[t],trips=()=>Math.max(2,(S.target-Math.max(...S.score))/1.9);
 // The next thing the computer has to do, or null if it's waiting for the player.
 function job(){if(!S||!S.cpu)return null;const c=S.cpu.t,u=1-c,o=S.off,ph=S.phase,L=S.cpu.lv,canFoul=S.fr&&S.fr.by===c&&S.fo[c]>0;
   if(CALLS.includes(ph))return null;
@@ -857,8 +882,9 @@ function job(){if(!S||!S.cpu)return null;const c=S.cpu.t,u=1-c,o=S.off,ph=S.phas
 /* decisions */
 function wantFoul(){const f=S.fr,u=1-S.cpu.t,L=S.cpu.lv;if(S.phase==='last')return chance([.6,1,1][L]);const save=f.n+(f.and?.86:0)-foulFT(f)*.86;if(L===0)return chance(.12);if(f.and)return chance(L===2?.95:.6);if(need(u)<=3)return chance(.75);return save>.3&&chance(S.fo[S.cpu.t]/trips()*.9)}
 function wantErase(){const c=S.cpu.t,L=S.cpu.lv;if(L===0)return chance(.25);const late=!S.half&&Math.max(...S.score)>=S.target/2-4||S.half&&Math.max(...S.score)>=S.target-8;return late?chance(.85):S.to[c]>1&&chance(L===2?.5:.35)}
-function wantChal(){const c=S.cpu.t,u=1-c,L=S.cpu.lv;if(need(u)<=3)return chance([.25,.7,.95][L]);return chance(S.ch[c]/trips()*[.5,.6,.55][L])}
+function wantChal(){const c=S.cpu.t,u=1-c,L=S.cpu.lv;if(S.lc)return chance([.5,.9,1][L]);if(need(u)<=3)return chance([.25,.7,.95][L]);return chance(S.ch[c]/trips()*[.5,.6,.55][L])}
 function wantMove(){const c=S.cpu.t,L=S.cpu.lv,have=['cross','step'].filter(m=>S.mv[m][c]>0);if(!have.length||S.fb&&!S.second)return null;
+  if(S.lc){const down=need(c)-1;if(!chance([.5,.9,1][L]))return null;return down===3?have.includes('step')?'step':null:down===1&&have.includes('cross')?'cross':have.includes('step')?'step':have[0]}
   const n=need(c),left=setEnd(S.score[c],S.target)-S.score[c],go=S.chip&&S.chip.d?[.4,.85,1][L]:[.1,.22,left<=7?.6:.25][L];if(!chance(go))return null;
   if(L===2&&n===3&&have.includes('step'))return 'step';if(L===2&&n<=2&&have.includes('cross'))return 'cross';return have[Math.floor(Math.random()*have.length)]}
 function wantDice(w){const L=S.cpu.lv,n=need(S.off),best=rowEV(w,1,n)>=rowEV(w,2,n)?1:2;return chance([.5,.85,1][L])?best:3-best}
@@ -866,7 +892,7 @@ function wantDice(w){const L=S.cpu.lv,n=need(S.off),best=rowEV(w,1,n)>=rowEV(w,2
 async function cpuFoul(){cpuDo(foul)}
 async function cpuShoot(){const o=S.off;
   if(!S.mvc&&!(S.fb&&!S.second)){const m=wantMove();if(m){cpuDo(()=>move(m));await wait(950)}}
-  if(S.mvc||live()){const s=S.mvc?MOVE[S.mvc][1]:need(o)===3||chance([.5,.35,.25][S.cpu.lv])&&need(o)>2?'T':'L',n=d6();await tray([[s==='L'?'w':'b',n]],s==='L'?'Layup':'Three');cpuDo(()=>shoot(s,s==='L'?n:0,s==='T'?n:0));return}
+  if(S.mvc||live()){const s=S.mvc?MOVE[S.mvc][1]:(S.lc?need(o)>2:need(o)===3||chance([.5,.35,.25][S.cpu.lv])&&need(o)>2)?'T':'L',n=d6();await tray([[s==='L'?'w':'b',n]],s==='L'?'Layup':'Three');cpuDo(()=>shoot(s,s==='L'?n:0,s==='T'?n:0));return}
   let w,d;if(S.chip){w=S.chip.w;d=S.chip.d}else{w=d6();await tray([['w',w]],`Row ${w}`);d=wantDice(w)}
   const k=await blacks(d,`Row ${w}, `),i=cuI(w-1,k-1),cov=S.chip&&S.chip.k===k,v=i>=0&&!S.cu[i]&&!cov?['2','3','3','4'][Math.floor(Math.random()*4)]:null;
   cpuDo(()=>{if(v){S.cu[i]=v;log(`Custom square ${cuNm(i)}: ${TXT[v]}`,null)}shoot('M',w,k)})}
@@ -877,9 +903,9 @@ async function cpuDefend(){const c=S.cpu.t,u=1-c,L=S.cpu.lv,n=need(u),O=[];for(l
   O.sort((a,b)=>a[0]-b[0]);const [,w,d,k]=O[Math.floor(Math.random()*Math.min(O.length,[60,12,3][L]))];cpuDo(()=>lock(w,d,k))}
 /* what the player sees in place of the usual panel */
 function cpuPanel(){const c=S.cpu.t,u=1-c,o=S.off,d=1-o,ph=S.phase,app=S.cpu.app,busy=cpuBusy(),ro=h=>`<div class="ro">${h}</div>`,off=busy?'disabled':'',msg=t=>`<div class="prompt"><p class="big">${t}</p><p>One moment…</p></div>`;
-  if(ph==='over'||ph==='chal'||ph==='lock'||ph==='off')return '';
+  if(['over','chal','lock','off','ot'].includes(ph))return '';
   if(ph==='steal')return app?`<div class="prompt"><p class="big">${nm(u)} go for the steal</p><p>5–6: you take the ball. 3–4: play on. 1–2: you’re beaten.</p><div class="row"><button class="pri" data-a="rst" ${off}>Roll the die</button><button class="ghost" data-a="chalNo" ${off}>Cancel</button></div></div>`:'';
-  if(ph==='last')return S.fr&&S.fr.by===c?msg(`${nm(u)} hit the winning shot!`):'';
+  if(ph==='last')return S.fr&&S.fr.by===c?msg(S.lc?`${nm(u)} answered on the last chance!`:`${nm(u)} reached ${S.target}!`):'';
   if(o===c){
     if(ph==='shot'){const free=S.fb&&!S.second;return `${sitV(nm(c)+(S.mvc==='cross'?' crossover layup':S.mvc?' step-back three':free?' fast break!':S.second?' second chance':' ball'))}<div class="row duo"><button class="pri" data-a="let" ${off}>${busy?'Computer’s move…':'Let them shoot'}</button>${S.chip||S.noch||S.mvc?'':`<button class="org" data-a="chal" ${busy||!S.ch[u]?'disabled':''}>${nm(u)}: challenge (${S.ch[u]} left)</button>`}</div>${S.chip&&S.chip.d?`<div class="note lkn"><b>Locked down:</b> row ${S.chip.w}, ${S.chip.d===1?'1 black die':'2 black dice'}. A miss is your ball.</div>`:''}${ro(chart())}`}
     if(ph==='ft')return `${busy?'':foulBtn()}<div class="prompt"><p class="big">${nm(c)} ${S.ft.tech?'technical free throw':`free throw ${S.ft.i+1} of ${S.ft.n}`}</p>${busy?'<p>Rolling…</p>':'<div class="row"><button class="pri" data-a="let">Let them shoot it</button></div>'}</div>`;
