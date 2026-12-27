@@ -229,7 +229,7 @@ const lenHint=v=>{if(!okT(v))return 'Type a score from 5 to 999';const n=tos(+v)
 // NBA teams (visual only): ESPN logo code, short name, team, primary and secondary colour.
 const TEAMS=[['atl','ATL','Atlanta Hawks','#E03A3E','#C1D32F'],['bos','BOS','Boston Celtics','#007A33','#BA9653'],['bkn','BKN','Brooklyn Nets','#111111','#FFFFFF'],['cha','CHA','Charlotte Hornets','#1D1160','#00788C'],['chi','CHI','Chicago Bulls','#CE1141','#111111'],['cle','CLE','Cleveland Cavaliers','#860038','#FDBB30'],['dal','DAL','Dallas Mavericks','#00538C','#B8C4CA'],['den','DEN','Denver Nuggets','#0E2240','#FEC524'],['det','DET','Detroit Pistons','#C8102E','#1D42BA'],['gs','GSW','Golden State Warriors','#1D428A','#FFC72C'],['hou','HOU','Houston Rockets','#CE1141','#C4CED4'],['ind','IND','Indiana Pacers','#002D62','#FDBB30'],['lac','LAC','LA Clippers','#C8102E','#1D428A'],['lal','LAL','Los Angeles Lakers','#552583','#FDB927'],['mem','MEM','Memphis Grizzlies','#5D76A9','#12173F'],['mia','MIA','Miami Heat','#98002E','#F9A01B'],['mil','MIL','Milwaukee Bucks','#00471B','#EEE1C6'],['min','MIN','Minnesota Timberwolves','#0C2340','#78BE20'],['no','NOP','New Orleans Pelicans','#0C2340','#C8102E'],['ny','NYK','New York Knicks','#006BB6','#F58426'],['okc','OKC','Oklahoma City Thunder','#007AC1','#EF3B24'],['orl','ORL','Orlando Magic','#0077C0','#C4CED4'],['phi','PHI','Philadelphia 76ers','#006BB6','#ED174C'],['phx','PHX','Phoenix Suns','#1D1160','#E56020'],['por','POR','Portland Trail Blazers','#E03A3E','#111111'],['sac','SAC','Sacramento Kings','#5A2D81','#63727A'],['sa','SAS','San Antonio Spurs','#111111','#C4CED4'],['tor','TOR','Toronto Raptors','#CE1141','#111111'],['utah','UTA','Utah Jazz','#002B5C','#F9A01B'],['wsh','WAS','Washington Wizards','#002B5C','#E31837']];
 const TM=Object.fromEntries(TEAMS.map(t=>[t[0],t])),LOK=new Set(),LBAD=new Set();
-const APPV='31 (Dec 27)';
+const APPV='32 (Dec 27)';
 
 /* ---------- state and saving ---------- */
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -480,9 +480,9 @@ let ac=null,nz=null;
 // Real recordings (credits on the Rules tab). takes: where each version starts, in seconds, and how long it runs; gain evens them out.
 const REC={cash:{f:'cash.mp3',takes:[0],len:1.8,gain:.8},swish:{f:'swish.mp3',takes:[.02,.62,1.22],len:.5,gain:.75},clank:{f:'rim.mp3',takes:[.02,1.02,2.02],len:.95,gain:.7},cheer:{f:'cheer.mp3',takes:[0],len:5,gain:.5}};
 // iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets the player's own music keep going.
-function wake(){if(ls.get('dice.mute'))return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new (window.AudioContext||window.webkitAudioContext)();nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+function wake(){if(ls.get('dice.mute'))return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='playback';ac=new (window.AudioContext||window.webkitAudioContext)();nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   if(!window.claude)for(const r of Object.values(REC))fetch(r.f).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,n)=>ac.decodeAudioData(b,y,n))).then(b=>{r.b=b}).catch(()=>{})}if(ac.state!=='running')ac.resume().catch(()=>{});}catch(e){ac=null}}
-addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
+for(const e of ['pointerdown','touchend','click'])addEventListener(e,wake,true); // 'playback' above: heard even with the iPhone's silent switch on
 function snd(n,vol=1,delay=0){if(!ac||ls.get('dice.mute')||document.visibilityState!=='visible')return;
   try{const t=ac.currentTime+.01+delay;
     const env=(v,a,d,s=t)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v*vol),s+a);g.gain.exponentialRampToValueAtTime(.0001,s+a+d);g.connect(ac.destination);return g};
@@ -539,7 +539,7 @@ const A={
     act(()=>shoot(s,+w||0,+k||0))},
   foul(){act(foul)},
   buzzer(){act(()=>{finish();fx={t:S.score[0]>S.score[1]?0:1,at:[19,25],end:'none',say:S.bb?'':'FINAL BUZZER!'}})},
-  mute(){ls.set('dice.mute',!ls.get('dice.mute'));if(!ls.get('dice.mute'))snd('swish');render()},
+  mute(){ls.set('dice.mute',!ls.get('dice.mute'));if(!ls.get('dice.mute')){wake();setTimeout(()=>snd('swish'),250)}render()},
   crt(){dlg(`<h3>Pick a court</h3>${courts(okC(S.court),S.nba)}<div class="row"><button class="ghost" data-a="close">Done</button></div>`,1)},
   court(b){const k=b.dataset.v;if(S){S.court=okC(k);syncHist();save();render();A.crt()}else{draft.court=k;ls.set('bd.court',k);render()}
     const f=document.querySelector(`[data-a=court][data-v=${k}]`);if(f)f.focus({preventScroll:true})},
