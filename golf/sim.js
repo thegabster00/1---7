@@ -1,8 +1,8 @@
 // Plays rounds of golf with the real courses and rules (read straight from index.html) and prints how each way of playing does.
-// node golf/sim.js [rounds on each course, default 1]
+// node golf/sim.js [rounds on each course, default 1] [gimme range in feet: 0, 6, 8 or 10]
 const s=require('fs').readFileSync(__dirname+'/index.html','utf8'),cut=(a,b)=>s.slice(s.indexOf(a),s.indexOf(b));
 new Function('window',cut('/* COURSES','/* END-COURSES').replace(/^.*\n/,''))(globalThis);
-const M=new Function(cut('/* RULES */','/* END-RULES */')+';return{table,boardOf,DEFC,plan,hit,WINDS,FIRST,reach,toPin,isChip,chipE,chipHit,off,puttE,puttOut,TAP,MAXS}')(),T=M.table(M.boardOf(M.DEFC));
+const M=new Function(cut('/* RULES */','/* END-RULES */')+';return{table,boardOf,DEFC,plan,hit,WINDS,FIRST,reach,toPin,isChip,chipE,chipHit,off,puttE,puttOut,TAP,MAXS}'.replace(';return',';setGim('+(+process.argv[3]||0)+');return'))(),T=M.table(M.boardOf(M.DEFC));
 const R=n=>1+Math.floor(Math.random()*n),pick=t=>{let r=Math.random();for(const x of T.O[t]){r-=x[1];if(r<0)return x[0]}return T.O[t][0][0]};
 const near=(h,b,w)=>{const d=M.toPin(h,b);let q=11,z=1e9;for(let c=M.FIRST[b.l];c<12;c++){const e=Math.abs(M.reach(h,b.l,c)+w[0]-d);if(e<z){z=e;q=c}}return q};
 const WAYS={'Plans everything':(h,b,w)=>M.plan(T,h,b,w).slice(1),'Plans, always 1 die':(h,b,w)=>M.plan(T,h,b,w,{dice:[0]}).slice(1),'Plans, always 2 dice':(h,b,w)=>M.plan(T,h,b,w,{dice:[1]}).slice(1),
