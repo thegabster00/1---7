@@ -1,6 +1,6 @@
 # 1 - 7
 
-Every dice sport in one app: football, basketball, baseball, boxing and golf. The home screen is a magazine cover written from your last game.
+Every dice sport in one app: football, basketball, baseball, boxing, golf and a casino. The home screen is a magazine cover written from your last game.
 
 ## Install on iPhone or iPad
 
@@ -16,18 +16,19 @@ Unfinished games don't move. Football's hours, season and custom squares aren't 
 
 - `index.html`: the home screen (Games, Records, Settings)
 - `shared.js`: the shared sound switch and player names
-- `football/`, `basketball/`, `baseball/`, `boxing/`, `golf/`: each game, with its own rules, look and sounds
+- `football/`, `basketball/`, `baseball/`, `boxing/`, `golf/`, `casino/`: each game, with its own rules, look and sounds
 - `tournament/`: brackets and best-of series for every sport
 - `matches.js`: what the tournament page and every sport share: the bracket, the room codes and handing results over from a finished game
 - `football/online.html`: online football, made from `football/index.html` by running `python3 online/build.py` inside `football/`
 - `boxing/sim.js`: plays thousands of fights with the rules in `boxing/index.html` and prints the odds. Run `node boxing/sim.js 500 6` after changing the rules
 - `golf/sim.js`: plays rounds with the courses and rules in `golf/index.html`, from careless to very careful. Run `node golf/sim.js 1` after changing the board, clubs or courses
+- `casino/sim.js`: works out the house edge on every roulette bet and on blackjack from the boards in `casino/index.html`. Run `node casino/sim.js` after changing either board
 - `sw.js`: offline caching. Raise the number in `V` when sounds, icons or fonts change
 - `fonts/`: Archivo, under the SIL Open Font License (`fonts/OFL.txt`)
 
 ## Storage
 
-Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball, `bx.` boxing, `gf.` golf. Shared settings use `dice.`.
+Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball, `bx.` boxing, `gf.` golf, `cs.` casino. Shared settings use `dice.`.
 
 ## Tournaments and series
 
@@ -115,3 +116,12 @@ All trimmed. All are CC0 unless noted.
 - Eagle: [G12-35a-Eagle Cries](https://freesound.org/s/437968/) by craigsmith
 - Clapping: [Golf Crowd Applauds](https://freesound.org/s/479967/) by craigsmith
 - Cheering and unhappy crowd: the same files as baseball. Dice: the same file as boxing
+
+### Casino sounds
+
+All public domain (CC0), trimmed.
+
+- Chips: [Poker chips](https://freesound.org/s/560176/) by Yajhaira
+- Cards: [flipCard](https://freesound.org/s/84322/) by Splashdust
+- Roulette ball: [roulette_casino_evian](https://freesound.org/s/59194/) by f_ilippo
+- Dice, clapping and unhappy crowd: the same files as golf. Big wins: the cash register from basketball

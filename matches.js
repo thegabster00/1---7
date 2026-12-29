@@ -11,12 +11,13 @@ const rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghjk
 let dev=get('dice.dev');if(!/^[a-z0-9]{8}$/.test(dev||''))set('dice.dev',dev=rid(8));
 // Game lengths for each sport. The first number in the list is what a new event starts with.
 const LEN={football:[['g5','5 possessions'],['g10','10 possessions'],['d1','2-minute drill'],['s','Shootout']],basketball:[['25','First to 25'],['50','First to 50'],['100','First to 100']],
-  baseball:[['5','5 innings'],['9','9 innings']],boxing:[['3','3 rounds'],['6','6 rounds'],['10','10 rounds']],golf:[['3','3 holes'],['9','9 holes'],['18','18 holes']]};
+  baseball:[['5','5 innings'],['9','9 innings']],boxing:[['3','3 rounds'],['6','6 rounds'],['10','10 rounds']],golf:[['3','3 holes'],['9','9 holes'],['18','18 holes']],
+  casino:[['b5','Blackjack, 5 rounds'],['b10','Blackjack, 10 rounds'],['r5','Roulette, 5 rounds'],['r10','Roulette, 10 rounds']]};
 const BO=[1,3,5,7],MAXP=16,WORD={boxing:'Fight',golf:'Round'},word=s=>WORD[s]||'Game';
 
 /* ---------- entries: everything that arrives is checked and rebuilt, since it can come from another device or a file ---------- */
 const id=v=>typeof v==='string'&&/^[a-z0-9]{1,24}$/i.test(v),num=(v,m)=>Number.isFinite(v)&&Math.abs(v)<=m,txt=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n);
-const pair=v=>Array.isArray(v)&&v.length===2&&v.every(x=>num(x,9999))?[+v[0],+v[1]]:null;
+const pair=v=>Array.isArray(v)&&v.length===2&&v.every(x=>num(x,1e9))?[+v[0],+v[1]]:null;
 function clean(k,v){
   if(k==='meta'){if(!v||!LEN[v.sport]||!['tour','series'].includes(v.kind)||!BO.includes(v.bo)||!BO.includes(v.fin)||!LEN[v.sport].some(l=>l[0]===v.len)||!id(v.by))return;return{sport:v.sport,kind:v.kind,name:txt(v.name,30),bo:v.bo,fin:v.fin,len:v.len,by:v.by,at:num(v.at,9e15)?v.at:0}}
   if(k==='room')return v?1:0;
@@ -110,7 +111,7 @@ function stamp(S,sport){const n=next(sport);if(!n)return;const p=S.names.map(x=>
 // Called whenever a game is saved: passes on the score, records the result, and takes it back if the ending is undone.
 function sync(S,sport){if(!S||!S.mt)return;const {e:c,m,p}=S.mt,e=load(c);if(!e)return;link(c);
   const v=k=>Object.hasOwn(e.r,k)?e.r[k][2]:null,gk=`g${m}|${S.gid||S.id}`,lk='l'+m,g=v(gk),l=v(lk),ch={},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),s=S.score.map(Number);
-  if(S.phase==='over'){const w=sport==='boxing'||sport==='golf'?S.win:s[0]>s[1]?0:1,t=sport==='boxing'&&S.how!=='DEC'?`${S.how==='KO'?'KO':'TKO'}, round ${S.rd}`:sport==='golf'&&S.po?'playoff':'';
+  if(S.phase==='over'){const w=/^(boxing|golf|casino)$/.test(sport)?S.win:s[0]>s[1]?0:1,t=sport==='boxing'&&S.how!=='DEC'?`${S.how==='KO'?'KO':'TKO'}, round ${S.rd}`:sport==='golf'&&S.po?'playoff':'';
     if(!g||g.w!==p[w]||!same(g.s,s))ch[gk]={a:p[0],b:p[1],w:p[w],s,t,at:g?g.at:Date.now()};if(l&&l.d===dev)ch[lk]=null}
   else{if(g)ch[gk]=null;if(!l||l.d!==dev||l.a!==p[0]||!same(l.s,s))ch[lk]={d:dev,a:p[0],s}}
   if(Object.keys(ch).length)put(c,ch)}

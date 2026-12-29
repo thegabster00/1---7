@@ -81,7 +81,7 @@ nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 2px;color
 <script>
 {
 const {get,set,key,PRE}=DICE,$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const NAME={football:'Football',basketball:'Basketball',baseball:'Baseball',boxing:'Boxing',golf:'Golf'},URLS={football:'../football/?local=1&'},urlOf=s=>URLS[s]||`../${s}/?`;
+const NAME={football:'Football',basketball:'Basketball',baseball:'Baseball',boxing:'Boxing',golf:'Golf',casino:'Casino'},URLS={football:'../football/?local=1&'},urlOf=s=>URLS[s]||`../${s}/?`;
 const q=new URLSearchParams(location.search);let cur=q.get('e'),tt;
 let N={kind:'tour',sport:NAME[q.get('s')]?q.get('s'):'football',bo:1,fin:1,len:'',names:['','']},making=!!q.get('s')&&!cur,jv='',joining=false,pv='';
 N.len=MT.LEN[N.sport][0][0];

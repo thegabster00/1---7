@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14224a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="1 - 7">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png">
+<title>Casino Dice</title>
+<style>
+@font-face{font-family:Archivo;src:url(../fonts/archivo.woff2) format('woff2');font-weight:400 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light;--felt:#14224a;--felt2:#1f3167;--card:#fbf6ea;--ink:#141a2c;--mut:#5a6072;--pale:#c5cee8;--red:#c4202f;--grn:#17714a;--gold:#f0b93a;--line:rgba(20,26,44,.16);--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--felt);color:var(--ink);font:500 16px/1.4 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+h1{font-weight:900;font-stretch:75%;font-size:clamp(50px,15vw,84px);line-height:.92;color:#fff;margin-bottom:16px}
+h3{font-weight:800;font-size:22px;line-height:1.15;margin:24px 0 8px}h3:first-child{margin-top:0}
+button,input,.btn{font:inherit;color:inherit}input{-webkit-user-select:text;user-select:text}
+button,.btn{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border:0;border-radius:12px;min-height:46px;padding:6px 14px;background:#ece4d0;font-weight:700;line-height:1.2}
+.btn{display:inline-flex;align-items:center}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pri{background:var(--gold)}.red{background:var(--red);color:#fff}
+.mut{color:var(--mut);font-size:15px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.wrap{max-width:680px;margin:0 auto;padding:calc(16px + var(--top)) calc(16px + var(--r)) calc(84px + var(--bot)) calc(16px + var(--l))}
+.pan{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--felt);border-top:1px solid rgba(255,255,255,.22);padding:0 calc(16px + var(--r)) var(--bot) calc(16px + var(--l));display:flex;justify-content:space-between}
+nav button{background:none;border-radius:0;border-bottom:3px solid transparent;min-height:52px;padding:0 4px;font-weight:500;color:var(--pale)}nav button[aria-current=true]{color:#fff;font-weight:700;border-color:var(--gold)}
+@media(min-width:680px){nav{justify-content:center;gap:44px}}
+/* setup */
+.lbl{display:block;font-weight:700;margin:16px 0 6px}.mtl{margin:-10px 0 -8px}
+input:not([type=file]){width:100%;min-height:48px;padding:6px 12px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#ece4d0}input::placeholder{color:#686350;font-weight:500}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#ece4d0;border-radius:12px;padding:4px}.seg button{background:none;border-radius:9px;min-height:44px;padding:4px 6px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.nms{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.nms.one{grid-template-columns:1fr}
+.pickg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.pickg button{border-radius:18px;padding:14px 10px;background:var(--felt2);color:#fff;font-size:20px;font-weight:800}.pickg svg{display:block;width:100%;height:92px;margin-bottom:8px}.pickg [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.go{width:100%;min-height:58px;margin-top:18px;font-size:21px;border-radius:16px}
+/* the table: exactly one screen */
+.on .wrap{max-width:560px;padding:calc(8px + var(--top)) calc(8px + var(--r)) 0 calc(8px + var(--l))}
+.play{height:calc(100dvh - 64px - var(--top) - var(--bot));display:flex;flex-direction:column;gap:7px}
+.seats{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}.seats.many{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+.st{background:var(--felt2);color:#fff;border-radius:12px;padding:6px 10px;border:2px solid transparent;line-height:1.2}.st.me{border-color:var(--gold)}.st.out{opacity:.5}
+.st span{display:block;font-size:14px;color:var(--pale);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st b{font-weight:900;font-stretch:80%;font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}.many .st b{font-size:18px}
+.tbl{flex:1 1 0;min-height:110px;position:relative;color:#fff;border-radius:16px;overflow:hidden;background:radial-gradient(120% 100% at 50% 0,#2a3f80,#1a2a5a);padding:8px 12px;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px}
+.hand{display:flex;align-items:center;gap:10px;min-height:0;flex:1}.hand>div:first-child{width:84px;flex:none;line-height:1.15}.hand small{display:block;font-size:14px;color:var(--pale);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hand strong{font-weight:900;font-stretch:80%;font-size:32px;line-height:1}
+.cards{display:flex;flex:1;height:100%;align-items:center}.cards svg{height:min(100%,96px);width:auto;flex:0 1 auto;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}.cards svg+svg{margin-left:-16px}.cards svg.new{animation:deal .28s ease-out}@keyframes deal{from{transform:translateY(-50px) rotate(-14deg);opacity:0}}
+.res{list-style:none;margin:0;padding:0;width:100%;overflow:auto}.res li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.18);font-size:17px}.res li:last-child{border:0}.res b{font-variant-numeric:tabular-nums}.res .up{color:var(--gold)}
+.say{text-align:center;font-weight:700;font-size:16px;line-height:1.25}
+.pocket{align-self:center;display:grid;place-items:center;height:min(100%,104px);aspect-ratio:1;border-radius:50%;border:5px solid var(--gold);font-weight:900;font-stretch:80%;font-size:42px;flex:0 1 auto;min-height:62px}.p-r{background:var(--red);color:#fff}.p-b{background:#11141d;color:#fff}.p-g{background:var(--grn);color:#fff}
+.was{display:flex;gap:5px;justify-content:center;align-items:center;font-size:14px;color:var(--pale)}.was i{font-style:normal;font-weight:700;color:#fff;min-width:28px;text-align:center;border-radius:7px;padding:2px 4px}
+.bets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.bets button{position:relative;min-height:44px;padding:2px;border:1.5px solid rgba(255,255,255,.55);background:none;color:#fff;font-size:15px;border-radius:9px}.bets .third{grid-column:span 2}.bets .cr{background:var(--red)}.bets .cb{background:#11141d}
+.chip{position:absolute;right:-3px;top:-6px;background:var(--gold);color:var(--ink);border-radius:12px;font-size:13px;font-weight:800;padding:1px 6px;line-height:1.3;z-index:1}
+.grid{flex:none;display:grid;grid-template-columns:16px repeat(12,minmax(0,1fr));gap:2px;--c:clamp(26px,calc((100dvh - 460px)/9),44px);background:var(--card);border-radius:12px;padding:4px 6px 6px 2px}
+.grid span{display:grid;place-items:center;font-size:13px;line-height:1.2;color:var(--mut)}.grid .w{font-weight:800;color:var(--ink)}
+.cl{position:relative;min-height:0;height:var(--c);padding:0;border-radius:5px;font-weight:800;font-stretch:85%;font-size:clamp(14px,3.9vw,18px);line-height:1;background:#e9e0ca}.cl em{display:block;font-style:normal;font-size:11px;line-height:1;margin-top:1px}
+.cl.x{box-shadow:inset 0 0 0 2.5px var(--gold)}.cl.x:not(.r):not(.b){background:var(--gold)}.cl.r{background:var(--red);color:#fff}.cl.b{background:#11141d;color:#fff}.cl.g{background:var(--grn);color:#fff}.grid .off{opacity:.22}.cl.lit{z-index:2;transform:scale(1.4);outline:3px solid #fff;box-shadow:0 0 0 6px var(--gold)}.cl.bet{outline:3px solid var(--gold);z-index:1}
+.ctl{flex:none;min-height:112px;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;color:#fff;padding-bottom:6px}.ctl p{font-size:16px;line-height:1.25}
+.btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.btns button{padding:4px 5px;color:var(--ink);background:var(--card)}.btns .pri{background:var(--gold)}.btns .red{background:var(--red);color:#fff}.btns small{display:block;font-weight:500;font-size:13px}.big button{min-height:54px;font-size:18px}.btns [aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 3px var(--gold)}
+.btns .lt{background:var(--felt2);color:#fff}.ic{display:grid;place-items:center}.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sm{grid-auto-columns:auto;grid-template-columns:repeat(var(--n,4),minmax(0,1fr)) 48px}
+.busy .ctl,.busy .grid,.busy .bets{pointer-events:none}.busy .ctl{opacity:.5}
+.tray{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:12px;z-index:3;pointer-events:none}.dc{width:62px;height:62px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}.spin .dc{animation:spin .26s linear infinite}@keyframes spin{50%{transform:rotate(16deg) translateY(-8px)}}
+.bnr{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);background:var(--gold);color:var(--ink);text-align:center;padding:9px;font-weight:900;font-stretch:75%;font-size:38px;line-height:1;z-index:4;pointer-events:none}.bnr.bad{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:calc(72px + var(--bot));transform:translateX(-50%);background:var(--ink);color:#fff;border:1px solid var(--pale);border-radius:14px;padding:12px 18px;font-weight:700;z-index:20;text-align:center;width:max-content;max-width:90vw}
+.ov{position:fixed;inset:0;background:rgba(5,9,24,.7);display:grid;place-items:center;padding:16px;z-index:9}.mod{background:var(--card);border-radius:18px;padding:20px;width:min(560px,100%);max-height:86dvh;overflow:auto;outline:0}
+/* stats, records, rules */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:9px 0 9px 8px;border-bottom:1px solid var(--line);text-align:right}th{font-weight:500;font-size:14px;color:var(--mut)}th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:700}
+.log{list-style:none;padding:0;margin:0}.log li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}.log span:first-child{flex:none;width:34px;color:var(--mut)}
+.gl button{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:10px 0;font-weight:500}.gl b{display:block;font-size:18px}.gl span{color:var(--mut);font-size:15px}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:700;font-size:18px;min-height:52px;display:flex;align-items:center;justify-content:space-between;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:25px}details[open] summary::after{content:"–"}details ul{margin:0 0 14px;padding-left:18px}details li{margin:6px 0}
+@media(max-height:700px){.cl{font-size:14px}.cl em{font-size:10px;margin:0}.many~.tbl .res li{font-size:15px;padding:2px 0}.many~.tbl .hint{display:none}.many~.tbl .pocket{min-height:44px;border-width:3px}}
+@media(max-height:700px) and (orientation:portrait){.many~.grid{--c:24px}.many .st{line-height:1.12}}
+@media(max-height:700px) and (orientation:portrait){.play{gap:5px;height:calc(100dvh - 58px - var(--top) - var(--bot))}.on nav button{min-height:46px}.ctl{min-height:98px;gap:5px}.big button{min-height:46px;font-size:16px}.st b{font-size:19px}.st{padding:3px 8px}.bets button{min-height:38px}.hand strong{font-size:26px}.btns button{min-height:42px}}
+@media(min-width:600px) and (orientation:portrait){.on .wrap{max-width:760px}.cl{font-size:20px}.cl em{font-size:13px}}
+@media(orientation:landscape) and (min-width:640px){.on .wrap{max-width:1240px}.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-rows:auto auto minmax(0,1fr);gap:8px 14px;grid-template-areas:'s g' 't g' 't c'}.seats{grid-area:s;align-self:start}.tbl{grid-area:t;margin-top:0}.grid{grid-area:g;--c:clamp(24px,calc((100dvh - 290px)/6.5),70px)}.ctl{grid-area:c;justify-content:flex-start;min-height:0}}
+@media(orientation:landscape) and (max-height:500px){.on nav button{min-height:36px;font-size:14px}.play{height:calc(100dvh - 47px - var(--top) - var(--bot));gap:5px 10px}.grid{--c:clamp(20px,calc((100dvh - 205px)/6.6),36px)}.ctl{gap:4px}.ctl p{font-size:14px}.btns button,.bets button{min-height:36px}.big button{min-height:42px;font-size:15px}.st{padding:2px 8px}.st b{font-size:17px}.tbl{min-height:0;padding:5px 10px}.hand strong{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><main id="app"></main></div>
+<nav id="nav" aria-label="Sections"></nav>
+<div id="ovl"></div>
+<script src="../shared.js"></script>
+<script src="../matches.js"></script>
+<script>
+{
+/* ---------- the boards ---------- */
+// White die: the row. Black: one die (columns 1-6) or the total of two (columns 2-12).
+const sq=s=>{const[l,m]=s.split('*');return{l,m:+m||1}},rows=a=>a.map(r=>r.split(' ').map(sq));
+// Blackjack: the card each square deals. *2 and *3 multiply the win if that hand wins.
+const BJ=rows(['2 9 4 5 6 7 10 9 10 8 A 10*2','3 4 10 6 7 2 9 J 7 A 9 J*2','4 5 6 8 2 3 Q 8 J*2 6 8 A','10 6 7 2 3 4 8 5 A 9 Q*2 9','6 7 2 3 9 5 K 9 8 Q 7 K*3','7 2 3 4 5 10 A 7 K 8 K 7']);
+// Roulette: 1-34, 0 and 00 sit once each in columns 1-6. Each column on the right repeats the numbers from the one six to its left,
+// so a number not covered by a house square ($) has the same 1 in 36 chance with 1 die or 2.
+const RL=rows(['26 8 32 3 29 23 25*2 20 4 $ $ $','14 27 17 0 19 30 14 6 17 9 $ $','25 6 15 34 22 24 10 7 15 33 28 30','12 16 1 11 2 31 26 27*2 18*2 $ 22*3 $','10 7 4 33 00 5 12 8 1 $ $ $','21 20 18 9 28 13 21 16 32 11*3 2 5*3']);
+const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34]),W2=[0,1,2,3,4,5,6,5,4,3,2,1];
+const chance=(c,two)=>two?W2[c]/216:c<6?1/36:0; // of landing on one square in this column
+const val=l=>l==='A'?1:/[JQK]/.test(l)?10:+l;
+// Adds a card to a total. s: an ace is counting as 11.
+function add(t,s,v){let n=t+v,q=s;if(v===1&&n+10<=21){n+=10;q=1}else if(n>21&&q){n-=10;q=0}return[n,q]}
+const bust=(h,two)=>{let p=0;for(const R of BJ)R.forEach((x,c)=>{if(add(h.t,h.s,val(x.l))[0]>21)p+=chance(c,two)});return p};
+const houseTwo=t=>t<12; // the app's house rolls 2 dice below 12, then 1 die, and stops on 17
+// What a finished hand wins or loses, in bets. h, d: {t, n cards, m, half}. A win with a 1-die hit pays half.
+function handPay(h,d){if(h.t>21)return-1;const N=h.n===2&&h.t===21,M=d.n===2&&d.t===21;if(N&&M)return 0;if(M)return-1;if(N)return 1.5*h.m;if(d.t>21||h.t>d.t)return h.m*(h.half?.5:1);return h.t<d.t?-1:0}
+// Roulette bets: pays, and what counts as a win. A number (n17) pays 34 to 1 and is never multiplied.
+const SPOT={t1:[2,n=>n<12],t2:[2,n=>n>11&&n<23],t3:[2,n=>n>22&&n<34],r:[1,n=>REDS.has(n)],b:[1,n=>!REDS.has(n)],o:[1,n=>n%2],e:[1,n=>n%2===0],l:[1,n=>n<18],h:[1,n=>n>17]};
+// Profit on one bet, in units of the bet: -1 loses it all, -.5 gets half back.
+function spotPay(k,x){if(x.l==='$')return-1;if(k[0]==='n')return x.l===k.slice(1)?34:-1;if(x.l==='0'||x.l==='00')return-.5;return SPOT[k][1](+x.l)?SPOT[k][0]*x.m:-1}
+/* ---------- end of the rules ---------- */
+
+const ls=DICE,$=i=>document.getElementById(i),app=$('app'),ovl=$('ovl'),key=DICE.key,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o));
+const START=500,MIN=5,LOAN=100,APPV='1 (Dec 29)',GN={bj:'Blackjack',rl:'Roulette'},MODES={app:'The app',one:'One of us',turns:'Take turns'};
+const LAB={t1:'1–11',t2:'12–22',t3:'23–33',r:'Red',b:'Black',o:'Odd',e:'Even',l:'1–17',h:'18–34'},spotN=k=>k[0]==='n'?'Number '+k.slice(1):LAB[k];
+let S=null,tab='game',undo=[],busy=false,run=0,timer=0,chip=25,fresh=0;
+let D=Object.assign({game:'bj',n:1,names:['','','','','',''],mode:'app',hi:0,rounds:10,app:null},ls.get('cs.setup')||{});
+const $$=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US'),plus=n=>n>0?'+'+$$(n):$$(n),total=b=>Object.values(b||{}).reduce((a,x)=>a+x,0);
+const ST=()=>({w:0,l:0,p:0,bet:0,big:0,bj:0,bust:0,one:0,two:0,num:0,hs:0});
+function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
+const say=t=>S.log.push({t,r:S.rd}),solo=()=>S.names.length===1,nm=t=>t<0?'The house':S.names[t],you=t=>solo()?'You':nm(t);
+const net=(g,t)=>g.score[t]-g.base[t];
+
+/* ---------- a night at the table ---------- */
+function begin(o){const n=o.names.length,one=o.mode==='one',base=o.names.map((_,i)=>one&&i===o.hi?START*(n-1)*2:START);
+  S={v:1,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),game:o.game,mode:o.mode,hi:o.hi,names:o.names,n:o.mode==='turns'?Math.ceil(o.rounds/n)*n:o.rounds,app:o.app,base,score:base.slice(),out:o.names.map(()=>0),peak:base.slice(),st:o.names.map(ST),rd:0,house:-1,q:[],qi:0,bets:[],hands:[],dh:null,was:[],res:[],two:false,dbl:false,phase:'bet',win:-1,log:[],setup:o};
+  undo=[];run++;busy=false;tab='game';MT.stamp(S,'casino');newRound();store();render();snd('chips')}
+const HAND=()=>({c:[],t:0,s:0,n:0,m:1,half:0,x2:0});
+function newRound(){S.rd++;const n=S.names.length,on=i=>S.score[i]>0;S.house=-1;
+  if(S.mode==='one')S.house=S.hi;else if(S.mode==='turns'){let h=(S.rd-1)%n;while(!on(h))h=(h+1)%n;S.house=h}
+  const first=(S.rd-1)%n;S.q=S.names.map((_,i)=>(i+first)%n).filter(i=>on(i)&&i!==S.house);S.qi=0;S.bets=S.names.map(()=>({}));S.hands=S.names.map(HAND);S.dh=HAND();S.res=[];S.two=false;S.dbl=false;S.last=null;S.phase='bet';if(S.house>=0)S.st[S.house].hs++}
+const cur=()=>S.phase==='up'||S.phase==='house'?S.house:S.phase==='pay'||S.phase==='over'?-2:S.q[S.qi];
+// The best result so far: most chips up. Broke players rank by how long they lasted, then by the most they ever had.
+const rank=()=>S.names.map((_,i)=>i).sort((a,b)=>net(S,b)-net(S,a)||(S.out[b]||1e9)-(S.out[a]||1e9)||S.peak[b]-S.peak[a]);
+function endRound(){S.names.forEach((x,i)=>{S.peak[i]=Math.max(S.peak[i],S.score[i]);if(!S.score[i]&&!S.out[i]){S.out[i]=S.rd;say(`${you(i)} ${solo()?'are':'is'} out of chips`)}});
+  const n=S.names.length,live=S.names.map((_,i)=>i).filter(i=>S.score[i]>0),R=rank(),tied=n>1?net(S,R[0])===net(S,R[1]):net(S,0)===0;
+  const done=n===1?!live.length:S.mode==='one'?!S.score[S.hi]||live.length<2:live.length<2;S.extra=!done&&S.rd>=S.n&&tied;
+  // Two or more tied for the lead with nothing left: each borrows a little and they play on.
+  const top=R.filter(i=>net(S,i)===net(S,R[0])&&S.out[i]===S.out[R[0]]&&S.peak[i]===S.peak[R[0]]);if(n>1&&!S.score[R[0]]&&top.length>1){for(const i of top){S.score[i]=LOAN;S.base[i]+=LOAN;S.out[i]=0}S.extra=2;S.phase='pay';say(`All out of chips together, so ${top.map(nm).join(' and ')} get ${$$(LOAN)} each to settle it`);return}
+  if(done||S.rd>=S.n&&!tied){S.win=n===1?(net(S,0)>0?0:1):R[0];S.phase='over';say(n===1?`You finish ${net(S,0)>0?'up':'down'} ${$$(Math.abs(net(S,0)))}`:`${nm(S.win)} ${S.score[S.win]?`wins with ${$$(S.score[S.win])}`:'lasts the longest and wins'}`)}else S.phase='pay'}
+// Moves the money for one bet. The bet has already left the player's chips. A player who's the house can only pay what they have.
+function money(p,bet,profit){let k=Math.ceil(profit);const h=S.house;if(profit<0)k=-Math.floor(-profit);if(h>=0){if(k>0)k=Math.min(k,S.score[h]);S.score[h]-=k}S.score[p]+=bet+k;return k}
+
+/* ---------- blackjack ---------- */
+function deal(h,r,c,two){const x=BJ[r][c];h.c.push([x.l,x.m,(r*5+c*3+h.n)%4]);[h.t,h.s]=add(h.t,h.s,val(x.l));h.n++;h.m=Math.max(h.m,x.m);if(!two&&h.n>2)h.half=1;return x}
+const cardN=l=>({A:'an ace',J:'a jack',Q:'a queen',K:'a king',8:'an 8'})[l]||'a '+l;
+function nextHand(){S.dbl=false;S.two=false;S.qi++;if(S.qi<S.q.length)return;if(S.q.every(p=>S.hands[p].t>21))settle();else{S.phase='house';if(S.dh.t>=17)settle()}}
+function playCard(r,c,two){const f={msg:'',bad:0,cell:[r,c]};
+  if(S.phase==='up'){const x=deal(S.dh,r,c,true);say(`${nm(S.house)} ${S.house<0?'shows':'shows'} ${cardN(x.l)}`);S.phase='play';S.qi=0;return f}
+  if(S.phase==='house'){const h=S.dh,x=deal(h,r,c,two);say(`${nm(S.house)} draws ${cardN(x.l)}: ${h.t}`);if(h.t>21){f.msg='House busts!';settle()}else if(h.t>=17){f.msg=`House has ${h.t}`;settle()}return f}
+  const p=S.q[S.qi],h=S.hands[p],s=S.st[p],hit=h.n>1;if(hit){s[two?'two':'one']++;if(S.dbl){const b=S.bets[p].x;S.score[p]-=b;S.bets[p].x+=b;s.bet+=b;h.x2=1}}
+  const x=deal(h,r,c,two);say(`${you(p)} ${solo()?'draw':'draws'} ${cardN(x.l)}${x.m>1?` ×${x.m}`:''}: ${h.t}${h.x2?', doubled down':''}`);
+  if(h.t>21){f.msg='Bust!';f.bad=1;s.bust++;nextHand()}else if(h.n===2&&h.t===21){f.msg='Blackjack!';s.bj++;nextHand()}else if(h.t===21){f.msg='21!';nextHand()}else if(h.x2)nextHand();return f}
+function settle(){const pay=S.q.map(p=>({p,b:S.bets[p].x,v:handPay(S.hands[p],S.dh)})).sort((a,b)=>a.v-b.v); // losses come in before wins go out
+  for(const{p,b,v}of pay){const k=money(p,b,b*v),s=S.st[p],h=S.hands[p];s[v>0?'w':v<0?'l':'p']++;s.big=Math.max(s.big,k);
+    const why=h.t>21?`Bust with ${h.t}`:v>0?h.n===2&&h.t===21?'Blackjack':S.dh.t>21?`${h.t}, house busts`:`${h.t} beats ${S.dh.t}`:v<0?S.dh.n===2&&S.dh.t===21?'House blackjack':`${h.t} loses to ${S.dh.t}`:`Push on ${h.t}`;
+    S.res.push({p,k,why:why+(v>0&&h.m>1?` ×${h.m}`:'')+(v>0&&h.half&&h.n>2?', half pay':'')});say(`${you(p)}: ${why}, ${plus(k)}`)}
+  S.res.sort((a,b)=>S.q.indexOf(a.p)-S.q.indexOf(b.p));endRound()}
+
+/* ---------- roulette ---------- */
+const colr=l=>/^(0|00|\$)$/.test(l)?'g':REDS.has(+l)?'r':'b';
+function spinTo(r,c,two){const x=RL[r][c],p=S.q[S.qi],B=S.bets[p],s=S.st[p],f={msg:'',bad:0,cell:[r,c]};s[two?'two':'one']++;S.was.unshift(x.l);S.was.length=Math.min(S.was.length,8);
+  let win=0;const hit=[];for(const k in B){const v=spotPay(k,x);win+=B[k]*v;if(v>0){hit.push(spotN(k)+(x.m>1&&k[0]!=='n'?` ×${x.m}`:''));if(k[0]==='n')s.num++}}
+  const k=money(p,total(B),win);s[k>0?'w':k<0?'l':'p']++;s.big=Math.max(s.big,k);
+  const nameX=x.l==='$'?'House square':x.l+(x.l==='0'||x.l==='00'?'':REDS.has(+x.l)?' red':' black');S.spun={l:x.l,m:x.m,k,why:hit.length?hit.join(', '):x.l==='$'?'The house takes it all':/^0/.test(x.l)?'Half back, except on numbers':'No winners'};S.res.push({p,k,why:nameX});say(`${you(p)}: ${nameX}, ${plus(k)}`);S.phase='spun';f.msg=k>0?`${plus(k)}`:'';return f}
+function afterSpin(){S.spun=null;S.two=false;S.qi++;if(S.qi>=S.q.length||S.house>=0&&!S.score[S.house])endRound();else S.phase='bet'}
+
+/* ---------- betting ---------- */
+const better=()=>S.phase==='bet'?S.q[S.qi]:-1;
+function putBet(k){const p=better();if(p<0||busy)return;const n=Math.min(chip,S.score[p]);if(!n){toast('That’s all your chips');return}keepUndo();S.bets[p][k]=(S.bets[p][k]||0)+n;S.score[p]-=n;snd('chips');store();render()}
+function clearBet(){const p=better();if(p<0)return;keepUndo();S.score[p]+=total(S.bets[p]);S.bets[p]={};store();render()}
+const okBet=p=>total(S.bets[p])>=MIN||total(S.bets[p])>0&&!S.score[p];
+
+/* ---------- saving ---------- */
+const keepUndo=()=>{undo.push(JSON.stringify(S));if(undo.length>100)undo.shift()};
+function store(){S.at=Date.now();syncHist();ls.set('cs.game',S);MT.sync(S,'casino')}
+function syncHist(){const i=H.findIndex(g=>g.id===S.gid);if(S.phase==='over'){const r=copy({id:S.gid,at:S.at,game:S.game,mode:S.mode,hi:S.hi,names:solo()?[S.names[0],'The house']:S.names,score:solo()?[S.score[0],START]:S.score,base:solo()?[START,START]:S.base,win:S.win,rd:S.rd,st:solo()?[S.st[0],ST()]:S.st,cpu:solo()?{t:1}:undefined,log:S.log});if(i<0)H.push(r);else H[i]=r;ls.set('cs.history',H)}
+  else if(i>=0){H.splice(i,1);ls.set('cs.history',H)}}
+
+/* ---------- dice and turns: save first, then show it ---------- */
+const CALM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const d6=()=>{const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>251);return a[0]%6+1},PIP=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const die=(n,w)=>`<svg class="dc" viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="7" fill="${w?'#fff':'#11141d'}" stroke="${w?'#11141d':'#fff'}" stroke-width="2"/>${PIP[n].map(i=>`<circle cx="${10.500+i%3*9.500}" cy="${10.500+Math.floor(i/3)*9.500}" r="3.4" fill="${w?'#11141d':'#fff'}"/>`).join('')}</svg>`;
+const lock=v=>{busy=v;document.body.classList.toggle('busy',v)};
+function rollIt(two){if(busy)return;lock(true);const my=++run,box=document.querySelector('.tbl'),cols=two?[1,0,0]:[1,0],t=document.createElement('div');t.className='tray spin';if(box)box.append(t);snd('dice');let k=0;const draw=()=>t.innerHTML=cols.map(w=>die(d6(),w)).join('');draw();
+  const iv=setInterval(()=>{if(my!==run){clearInterval(iv);t.remove();return}draw();if(++k<7)return;clearInterval(iv);const r=cols.map(d6);t.className='tray';t.innerHTML=cols.map((w,i)=>die(r[i],w)).join('');setTimeout(()=>{t.remove();if(my!==run)return;lock(false);land(r[0]-1,(two?r[1]+r[2]:r[1])-1,two)},480)},70)}
+function land(r,c,two){if(busy)return;keepUndo();const f=S.game==='bj'?playCard(r,c,two):spinTo(r,c,two);S.last=[r,c];fresh=1;store();if(tab!=='game'){render();return}
+  lock(true);const my=++run,cell=app.querySelector(`.cl[data-v="${r},${c}"]`);if(cell)cell.classList.add('lit');snd(S.game==='bj'?'card':'ball');
+  setTimeout(()=>{if(my!==run)return;render();fresh=0;const box=document.querySelector('.tbl');if(f.msg&&box){const b=document.createElement('div');b.className='bnr'+(f.bad?' bad':'');b.textContent=f.msg;box.append(b);if(f.bad)snd('groan');else snd(S.game==='rl'||f.msg==='Blackjack!'?'cash':'chips')}
+    if(S.phase==='over')snd('clap',1,.5);setTimeout(()=>{document.querySelectorAll('.bnr').forEach(e=>e.remove());if(my!==run)return;lock(false);think()},f.msg?1000:120)},S.game==='rl'?900:450)}
+function think(){clearTimeout(timer);if(!S||!S.app||S.house>=0||tab!=='game'||busy||!/^(up|house)$/.test(S.phase))return;const g=S.gid,L=S.log.length;timer=setTimeout(()=>{if(S&&S.gid===g&&S.log.length===L&&tab==='game'&&!busy&&!ovl.innerHTML)rollIt(S.phase==='up'||houseTwo(S.dh.t))},650)}
+function step(fn){if(busy)return;keepUndo();fn();store();render();if(S.phase==='over')snd('clap')}
+
+/* ---------- the table ---------- */
+const SUIT=['M0-9C6-3 9 0 9 4C9 8 4 9 1 5Q2 9 4 10H-4Q-2 9-1 5C-4 9-9 8-9 4C-9 0-6-3 0-9Z','M0 10C-6 4-10 1-10-4C-10-9-3-10 0-5C3-10 10-9 10-4C10 1 6 4 0 10Z','M0-10L8 0L0 10L-8 0Z','M0-10A4.500 4.500 0 0 1 3.500-3A4.500 4.500 0 1 1 1 4Q2 8 4 10H-4Q-2 8-1 4A4.500 4.500 0 1 1-3.500-3A4.500 4.500 0 0 1 0-10Z'];
+const cardS=([l,m,s],cls='')=>{const c=s===1||s===2?'#c4202f':'#141a2c';return `<svg class="${cls}" viewBox="0 0 60 84" role="img" aria-label="${l}${m>1?` times ${m}`:''}"><rect x="1" y="1" width="58" height="82" rx="7" fill="#fffdf6" stroke="${m>1?'#f0b93a':'#b9b09a'}" stroke-width="${m>1?4:1.5}"/><text x="7" y="25" font-size="23" font-weight="900" fill="${c}" textLength="${l==='10'?21:''}">${l}</text><path transform="translate(15 37) scale(.72)" d="${SUIT[s]}" fill="${c}"/><path transform="translate(37 ${m>1?47:55}) scale(1.6)" d="${SUIT[s]}" fill="${c}"/>${m>1?`<text x="37" y="78" text-anchor="middle" font-size="15" font-weight="900" fill="#141a2c">×${m}</text>`:''}</svg>`.replace(' textLength=""','')};
+const handV=(h,name,note,now)=>`<div class="hand"><div><small>${esc(name)}</small><strong>${h.n?h.t:'–'}</strong>${note?`<small>${note}</small>`:''}</div><div class="cards">${h.c.map((c,i)=>cardS(c,now&&i===h.c.length-1?'new':'')).join('')}</div></div>`;
+// The round goes in its own tile when there's room beside the players, otherwise above the table.
+const tile=()=>S.house<0&&S.names.length%3>0,headV=()=>tile()?'':`<p class="say">${S.house<0?'The app':esc(nm(S.house))} is the house. Round ${S.rd}${S.rd>S.n?', extra':` of ${S.n}`}</p>`;
+const houseH=()=>({...S.dh,c:S.dh.c.map(([l,,s])=>[l,1,s])}); // ×2 and ×3 mean nothing in the house's hand
+const seatsV=()=>{const a=cur(),n=S.names.length;return `<div class="seats${n>3?' many':''}">${S.names.map((x,i)=>{const b=total(S.bets[i]),h=S.hands[i],on=S.phase!=='pay'&&S.phase!=='over';return `<div class="st${i===a?' me':''}${S.out[i]?' out':''}"><span>${esc(x)}</span><b>${$$(S.score[i])}</b>${i===S.house?'':`<span>${S.out[i]?'Out':on&&b?`Bet ${$$(b)}${h&&h.n?h.t>21?', bust':`, has ${h.t}`:''}`:`${net(S,i)?plus(net(S,i)):'Even'}`}</span>`}${i===S.house?`<span>House${net(S,i)?', '+plus(net(S,i)):''}</span>`:''}</div>`}).join('')}${tile()?`<div class="st${a===-1?' me':''}"><span>Round ${S.rd}${S.rd>S.n?', extra':` of ${S.n}`}</span><b>${GN[S.game]}</b><span>The app is the house</span></div>`:''}</div>`};
+const resV=()=>`<ul class="res">${S.res.map(r=>`<li><span>${esc(you(r.p))}: ${esc(r.why)}</span><b class="${r.k>0?'up':''}">${r.k?plus(r.k):'$0'}</b></li>`).join('')}${S.house>=0?(k=>`<li><span>${esc(nm(S.house))}, the house</span><b class="${k>0?'up':''}">${k?plus(k):'$0'}</b></li>`)(-S.res.reduce((a,r)=>a+r.k,0)):''}</ul>`;
+function overV(){const R=rank();return `<p class="say" style="font-size:24px;font-weight:900">${solo()?net(S,0)>0?`You beat the house by ${$$(net(S,0))}`:`The house wins. You’re down ${$$(-net(S,0))}`:`${esc(nm(S.win))} wins the night`}</p>${solo()?'':`<ul class="res">${R.map(i=>`<li><span>${esc(nm(i))}</span><b class="${net(S,i)>0?'up':''}">${$$(S.score[i])} (${net(S,i)?plus(net(S,i)):'even'})</b></li>`).join('')}</ul>`}`}
+function tableV(){if(S.phase==='over')return S.game==='bj'&&solo()?handV(houseH(),'House')+overV():overV();
+  if(S.game==='bj'){if(S.phase==='bet')return `${headV()}<p class="say" style="font-size:22px">${solo()?'Place your bet':`${esc(nm(better()))}, place your bet`}</p><div class="pocket p-r" style="font-size:26px;border-style:dashed">${$$(total(S.bets[better()]))}</div>`;
+    const house=handV(houseH(),S.house<0?'House':nm(S.house),S.house<0?'':'House',S.phase!=='play'&&fresh);if(S.phase==='pay')return (S.res.length>2?`<p class="say">${esc(nm(S.house))} ${S.dh.t>21?`busts with ${S.dh.t}`:`has ${S.dh.t}`}</p>`:house)+(solo()?handV(S.hands[0],'You'):'')+resV();
+    const p=S.phase==='play'?S.q[S.qi]:S.q.length===1?S.q[0]:-1;return house+(p>=0?handV(S.hands[p],solo()?'You':nm(p),S.hands[p].half?'Half pay':S.hands[p].m>1?`Pays ×${S.hands[p].m}`:'',S.phase==='play'&&fresh):S.phase==='house'?`<p class="say">Still in: ${S.q.filter(i=>S.hands[i].t<22).map(i=>`${esc(nm(i))} ${S.hands[i].t}`).join(', ')}</p>`:'')}
+  const top=headV(),was=S.was.length?`<div class="was">Last ${S.was.slice(0,7).map(l=>`<i class="p-${colr(l)}">${l==='$'?'$':l}</i>`).join('')}</div>`:'';
+  if(S.phase==='spun'){const x=S.spun;return `${top}<div class="pocket p-${colr(x.l)}">${x.l}</div><p class="say">${x.m>1?`×${x.m} square. `:''}${esc(x.why)}<br><span style="font-size:22px;color:${x.k>0?'var(--gold)':'#fff'}">${solo()?'':esc(nm(S.q[S.qi]))+' '}${x.k?plus(x.k):'$0'}</span></p>`}
+  if(S.phase==='pay')return top+resV()+was;
+  const B=S.bets[S.q[S.qi]],b=(k,c)=>`<button class="${c||''}" data-a="spot" data-v="${k}" ${S.phase==='bet'?'':'disabled'} aria-label="Bet on ${LAB[k]}${B[k]?`, ${$$(B[k])} on it`:''}">${LAB[k]}${B[k]?`<span class="chip">${$$(B[k])}</span>`:''}</button>`;
+  return `${top||was}<div class="bets">${b('t1','third')}${b('t2','third')}${b('t3','third')}${b('r','cr')}${b('b','cb')}${b('o')}${b('e')}${b('l')}${b('h')}</div><p class="say hint" style="font-weight:500">${S.phase==='spin'?`Roll the white die and ${S.two?'both black dice':'one black die'}, then tap the square`:'Tap a number on the board to bet on it'}</p>`}
+// Can a square be tapped now, and with which dice?
+const own=()=>!S.app&&(S.phase==='spin'||/^(up|play|house)$/.test(S.phase)),needTwo=()=>S.phase==='up'||S.phase==='play'&&S.hands[S.q[S.qi]].n<2?true:S.phase==='house'&&S.house<0?houseTwo(S.dh.t):S.two;
+function gridV(){const G=S.game==='bj'?BJ:RL,o=own(),two=o&&needTwo(),pick=S.game==='rl'&&S.phase==='bet',B=pick||S.phase==='spin'?S.bets[S.q[S.qi]]:{},no=c=>o&&(two?c<1:c>5);
+  return `<div class="grid"><span></span>${G[0].map((_,c)=>`<span class="${no(c)?'off':''}">${c+1}</span>`).join('')}${G.map((R,r)=>`<span class="w">${r+1}</span>`+R.map((x,c)=>{const n=S.game==='rl',bt=n&&B['n'+x.l],can=o?!no(c):pick&&colr(x.l)!=='g';return `<button class="cl${n?' '+colr(x.l):''}${x.m>1?' x':''}${no(c)?' off':''}${bt?' bet':''}" data-a="sq" data-v="${r},${c}"${can?'':' tabindex="-1"'} aria-label="White ${r+1}, black ${c+1}: ${n?x.l==='$'?'house square':x.l:cardN(x.l)}${x.m>1?` times ${x.m}`:''}${bt?`, ${$$(bt)} on it`:''}">${x.l}${x.m>1?`<em>×${x.m}</em>`:''}</button>`}).join('')).join('')}</div>`}
+const IC=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${k?'<path d="M16 9l5 6M21 9l-5 6"/>':'<path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/>'}</svg>`,snB=()=>`<button class="ic lt" data-a="mute" aria-label="Sound ${muted()?'off':'on'}">${IC(muted())}</button>`;
+const small=(...b)=>{const L=[...b.filter(Boolean),...(S.app&&S.phase!=='bet'?[]:[`<button class="lt" data-a="undo" ${undo.length?'':'disabled'}>Undo</button>`])];return `<div class="btns sm" style="--n:${Math.max(1,L.length)}">${L.join('')||'<span></span>'}${snB()}</div>`};
+const pct=x=>`${Math.round(x*100)}% bust`;
+function controls(){const N=esc(solo()?'You':nm(cur()));
+  if(S.phase==='bet'){const p=better(),ok=okBet(p),b=total(S.bets[p]),rl=S.game==='rl',C=[5,25,100].map(c=>`<button data-a="chip" data-v="${c}" ${rl?`aria-pressed="${chip===c}"`:''} ${S.score[p]?'':'disabled'}>$${c}</button>`).join('');
+    const go=rl?`<div class="btns big"><button data-a="spin" data-v="0" ${ok?'':'disabled'}>Spin 1 die<small>Steady</small></button><button class="pri" data-a="spin" data-v="1" ${ok?'':'disabled'}>Spin 2 dice<small>×2, ×3 and house squares</small></button></div>`:`<div class="btns big"><button class="pri" data-a="deal" ${ok?'':'disabled'}>${ok?`Bet ${$$(b)}`:`Bet at least $${MIN}`}</button></div>`;
+    return `<p><b>${esc(solo()?'Your chips':nm(p))}</b>${rl?`: ${b?`${$$(b)} down`:'pick a chip, then tap where it goes'}`:''}</p><div class="btns">${C}${rl?`<button data-a="chip" data-v="0" aria-pressed="${chip===1e9}">All in</button>`:`<button data-a="chip" data-v="0" ${S.score[p]?'':'disabled'}>All in</button>`}<button class="lt" data-a="clear" ${b?'':'disabled'}>Clear</button>${S.app?snB():''}</div>${go}${S.app?'':small()}`}
+  if(S.phase==='spin')return `<p><b>${N}</b>, ${S.two?'2 dice':'1 die'}: tap the square you roll.</p>${small('<button data-a="unspin">Change bets</button>','<button data-a="roll">Roll for me</button>')}`;
+  if(S.phase==='spun'){const l=S.qi+1<S.q.length&&!(S.house>=0&&!S.score[S.house]);return `<div class="btns big"><button class="pri" data-a="after">${l?`Next: ${esc(nm(S.q[S.qi+1]))}`:solo()?'Next spin':'See the round'}</button></div>${small()}`}
+  if(S.phase==='pay')return `${S.extra===2?`<p>Everyone’s broke, so the leaders get ${$$(LOAN)} each to settle it.</p>`:S.extra?`<p>${solo()?'You’re dead even':'It’s tied'}, so there’s an extra round.</p>`:''}<div class="btns big"><button class="pri" data-a="next">Round ${S.rd+1}</button></div>${small()}`;
+  if(S.phase==='over')return `<div class="btns big">${S.mt?MT.back(S):'<button class="pri" data-a="again">Play again</button>'}<button data-a="tab" data-v="stats">Stats</button></div>${small(S.mt?'':'<button data-a="new">New game</button>')}`;
+  const app=S.app,two=needTwo(),pair=(h,a)=>`<div class="btns big">${[0,1].map(d=>`<button data-a="${app?'go':'two'}" data-v="${d}" class="${app&&d?'pri':''}" ${app?'':`aria-pressed="${S.two===!!d}"`}>${d?'2 dice':'1 die'}<small>${pct(bust(h,d))}${a?`, ${h.half||!d?'half':'full'} pay`:''}</small></button>`).join('')}</div>`;
+  if(S.phase==='up'||S.phase==='house'&&S.house<0){const who=S.house<0?'the house':N;if(app&&S.house<0)return `<p>The house is ${S.phase==='up'?'dealing':'drawing'}…</p>${small()}`;
+    return `<p>Roll the white die and ${two?'both black dice':'<b>one</b> black die'} for <b>${who}</b>${app?'.':', then tap the square.'}</p>${app?'<div class="btns big"><button class="pri" data-a="go" data-v="1">Roll the house’s first card</button></div>':small('<button data-a="roll">Roll for me</button>')}`}
+  if(S.phase==='house')return `<p><b>${N}</b>, the house has ${S.dh.t}. You stop at 17.</p>${pair(S.dh)}${app?'':small('<button data-a="roll">Roll for me</button>')}`;
+  const p=S.q[S.qi],h=S.hands[p];
+  if(h.n<2)return `<p><b>${N}</b>, roll your ${h.n?'second':'first'} card${app?'.':': white die and both black dice.'}</p>${app?`<div class="btns big"><button class="pri" data-a="go" data-v="1">Roll card ${h.n+1}</button></div>`:small('<button data-a="roll">Roll for me</button>')}`;
+  const can=h.n===2&&S.score[p]>=S.bets[p].x;
+  return `<p>${S.dbl?'Doubled: one more card, then you stop.':`<b>${N}</b> ${solo()?'have':'has'} ${h.s?'soft ':''}${h.t}. Hit with:`}</p>${pair(h,1)}<div class="btns sm" style="--n:${app?2:4}"><button class="red" data-a="stand" ${S.dbl?'disabled':''}>Stand</button><button data-a="dbl" aria-pressed="${S.dbl}" ${can?'':'disabled'}>Double</button>${app?'':`<button class="lt" data-a="roll">Roll it</button><button class="lt" data-a="undo" ${undo.length?'':'disabled'}>Undo</button>`}${snB()}</div>`}
+const playV=()=>`<div class="play">${seatsV()}<div class="tbl" aria-live="polite">${tableV()}</div>${gridV()}<section class="ctl" aria-label="Your move">${controls()}</section></div>`;
+
+/* ---------- setup ---------- */
+const ART={bj:`<svg viewBox="0 0 160 92" aria-hidden="true"><g transform="translate(42 6) rotate(-9 30 42) scale(.95)">${cardS(['A',1,0])}</g><g transform="translate(66 6) rotate(9 30 42) scale(.95)">${cardS(['K',1,1])}</g></svg>`.replace(/<svg class="" /g,'<svg width="60" height="84" '),
+  rl:`<svg viewBox="0 0 160 92" aria-hidden="true"><g transform="translate(80 46)"><circle r="44" fill="#f0b93a" stroke="#141a2c" stroke-width="2"/>${Array.from({length:18},(_,i)=>{const a=i*Math.PI/9,b=a+Math.PI/9,p=x=>`${(39*Math.cos(x)).toFixed(1)} ${(39*Math.sin(x)).toFixed(1)}`;return `<path d="M0 0L${p(a)}A39 39 0 0 1 ${p(b)}Z" fill="${i?i%2?'#c4202f':'#11141d':'#17714a'}"/>`}).join('')}<circle r="21" fill="#fbf6ea" stroke="#f0b93a" stroke-width="3"/><circle cx="26" cy="-14" r="5" fill="#fff" stroke="#141a2c"/><path d="M0-13V13M-13 0H13" stroke="#f0b93a" stroke-width="5" stroke-linecap="round"/></g></svg>`};
+let mk0='';
+function setup(){const M=MT.next('casino'),mk=M&&M.e+M.m+M.n;if(M&&mk!==mk0){mk0=mk;D={...D,n:2,names:[...M.names,...D.names.slice(2)],mode:'app',game:M.len[0]==='b'?'bj':'rl',rounds:+M.len.slice(1)}}
+  const n=D.n,ap=D.app==null?n===1:D.app,seg=(k,o,v)=>`<div class="seg">${o.map(([x,t])=>`<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${String(x)===String(v)}">${t}</button>`).join('')}</div>`,hi=Math.min(D.hi,n-1),pn=i=>esc(D.names[i].trim()||'Player '+(i+1));
+  const NOTE={app:'Everyone plays against the house. Most chips at the end wins.',one:`${pn(hi)} takes every bet and pays every win, and starts with ${$$(START*(n-1)*2)}. Furthest ahead at the end wins.`,turns:'The house moves to the next player each round, so everyone gets the same number of turns.'};
+  return `<h1>Casino Dice</h1><div class="pickg nomt">${Object.keys(GN).map(k=>`<button data-a="set" data-k="game" data-v="${k}" aria-pressed="${D.game===k}">${ART[k]}${GN[k]}</button>`).join('')}</div>
+  <div class="pan">${MT.banner('casino')}<span class="lbl">Players</span><div class="nomt">${seg('n',[1,2,3,4,5,6].map(i=>[i,i]),n)}</div>
+  <div class="nms${n===1?' one':''}">${Array.from({length:n},(_,i)=>`<input id="n${i}" maxlength="12" autocomplete="off" list="who" placeholder="${n===1?'Your name':'Player '+(i+1)}" aria-label="Player ${i+1}" value="${esc(D.names[i]||'')}"${M?' readonly':''}>`).join('')}</div><datalist id="who">${DICE.names().slice(0,40).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  ${n>1?`<div class="nomt"><span class="lbl">Who’s the house?</span>${seg('mode',Object.entries(MODES),D.mode)}${D.mode==='one'?`<div style="margin-top:6px">${seg('hi',Array.from({length:n},(_,i)=>[i,pn(i)]),hi)}</div>`:''}<p class="mut" style="margin-top:6px">${NOTE[D.mode]}</p></div>`:''}
+  <div class="nomt"><span class="lbl">Rounds</span>${seg('rounds',[[5,5],[10,10],[20,20]],D.rounds)}</div>
+  <span class="lbl">Dice</span>${seg('app',[[false,'Our own'],[true,'App rolls']],ap)}
+  <button class="pri go" data-a="start">${D.game==='bj'?'Deal':'Open the table'}</button><p class="mut" style="margin-top:10px;text-align:center">${D.mode==='one'&&n>1?'Players start':n>1?'Everyone starts':'You start'} with ${$$(START)} in play chips. They’re just for fun and never worth real money.</p></div>`}
+
+/* ---------- stats, records, rules ---------- */
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),people=g=>g.names.map((_,i)=>i).filter(i=>!(g.cpu&&g.cpu.t===i));
+function statT(g){const P=people(g),R=[['Chips',(s,i)=>$$(g.score[i])],['Up or down',(s,i)=>net(g,i)?plus(net(g,i)):'Even'],[g.game==='bj'?'Hands won–lost':'Spins won–lost',s=>`${s.w}–${s.l}`],['Biggest win',s=>$$(s.big)],...(g.game==='bj'?[['Blackjacks',s=>s.bj],['Busts',s=>s.bust]]:[['Numbers hit',s=>s.num]]),['1 die, 2 dice',s=>`${s.one}, ${s.two}`],['Total bet',s=>$$(s.bet)],...(g.mode==='app'?[]:[['Rounds as the house',s=>s.hs]])];
+  return `<div style="overflow-x:auto"><table><thead><tr><th></th>${P.map(i=>`<th>${esc(g.names[i])}</th>`).join('')}</tr></thead><tbody>${R.map(([n,f])=>`<tr><td>${n}</td>${P.map(i=>`<td>${f(g.st[i],i)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+const logOf=g=>`<ul class="log">${g.log.slice().reverse().map(e=>`<li><span>R${e.r}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`;
+const wonT=g=>g.cpu?g.win===0?`${esc(g.names[0])} beat the house`:`The house beat ${esc(g.names[0])}`:`${esc(g.names[g.win])} won`;
+function records(){const P={};for(const g of H.slice().sort((a,b)=>a.at-b.at))for(const t of people(g)){const n=g.names[t],p=P[key(n)]=P[key(n)]||{w:0,l:0,net:0,big:0,cw:0,cl:0};p.n=n;p[(g.cpu?'c':'')+(g.win===t?'w':'l')]++;p.net+=net(g,t);p.big=Math.max(p.big,g.st[t].big)}const L=Object.values(P).sort((a,b)=>b.net-a.net);
+  return `<h1>Records</h1><div class="pan">${L.length?`<table><thead><tr><th>Player</th><th>W–L</th><th>vs house</th><th>Best win</th><th>All time</th></tr></thead><tbody>${L.map(p=>`<tr><td>${esc(p.n)}</td><td>${p.w}–${p.l}</td><td>${p.cw}–${p.cl}</td><td>${$$(p.big)}</td><td><b>${p.net?plus(p.net):'Even'}</b></td></tr>`).join('')}</tbody></table>`:'<p>No finished games yet. Use the same name each time and your winnings add up here.</p>'}
+  ${H.length?`<h3>Past games</h3><div class="gl">${H.slice().sort((a,b)=>b.at-a.at).map(g=>`<button data-a="show" data-v="${esc(g.id)}"><b>${wonT(g)}</b><span>${GN[g.game]}, ${g.rd} rounds, ${day(g.at)}</span></button>`).join('')}</div>`:''}
+  <h3>Hours logged</h3><p id="hrs">${hours()}</p><h3>Backup</h3><p class="mut">Records live on this device only. Restoring a file adds any games this device doesn’t have.</p><div class="row"><button class="pri" data-a="exp">Save a backup</button><label class="btn" for="imp">Restore</label><input class="sr" id="imp" type="file" accept=".json,application/json"></div></div>`}
+function rules(){const s=(t,a,o)=>`<details${o?' open':''}><summary>${t}</summary><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+  return `<h1>Rules</h1><div class="pan">${s('The dice',['White die: the row. Black dice: the column.','<b>1 black die</b> lands in columns 1 to 6. It’s safer and pays less.','<b>2 black dice</b> add up, so they land in columns 2 to 12. That’s where the ×2 and ×3 squares are, and the trouble.'],1)}
+  ${s('Blackjack',['Get closer to 21 than the house without going over. Face cards are 10. An ace is 11, or 1 if 11 would bust you.','The house rolls one card first. Then roll your first two cards, always with 2 dice.','<b>Hit</b> with 1 die or 2. Column 1 to 6 cards are mostly small, so 1 die busts less often.','<b>If you hit with 1 die at all, a win pays half your bet.</b> Hit only with 2 dice, or stand on your first two, and it pays in full.','Land on a <b>×2</b> or <b>×3</b> card and win, and the win is multiplied. Only your best one counts.','21 on your first two cards is a blackjack. It pays 1½ times your bet.','<b>Double</b> on your first two cards: double the bet for exactly one more card.','A tie is a push and you get your bet back. If you bust, you lose even if the house busts too.','The house stops on 17 or more. The app’s house rolls 2 dice below 12, then 1 die. A player who’s the house picks.'])}
+  ${s('Roulette',['Put chips on colors, odd or even, groups or single numbers. Then pick 1 die or 2 and spin.','<b>1 die:</b> every square has the same chance. On 0 or 00 you get half back on everything except single numbers.','<b>2 dice:</b> ×2 and ×3 squares multiply what your bets win, but on a <b>$</b> square the house takes everything.','Red, black, odd, even, 1 to 17 and 18 to 34 pay 1 to 1.','1 to 11, 12 to 22 and 23 to 33 pay 2 to 1. 34 isn’t in any of them.','A single number pays 34 to 1. It’s never multiplied.'])}
+  ${s('Who’s the house?',['<b>The app:</b> you all play against the house, and the most chips at the end wins.','<b>One of us:</b> one player takes the bets and pays the wins all night. They start with a bigger stack.','<b>Take turns:</b> the house moves around the table each round.','A player who’s the house can only pay what they have. If they run out, whoever is paid last can come up short.','If the lead is tied after the last round, you play another. If the leaders go broke together, each gets $100 to settle it.'])}
+  ${s('What are the odds?',['Played well, blackjack is close to even. Always using 1 die, or always 2, costs about 8% of your bet or more, so mix them.','In roulette the house keeps about 3% of each bet with 1 die and about 4% with 2 dice, where the swings are bigger. Groups with 1 die cost about 6%.','With 2 dice, a number is a fair bet only if it’s also on the right side. The rest had their second spot taken by a <b>$</b>.'])}
+  <p class="mut" style="margin-top:14px">The chips are play money. They can’t be bought, sold or cashed in.</p><p class="mut" style="margin-top:8px">Sounds are recordings from Freesound, credited in the app’s README. Version ${APPV}.</p></div>`}
+// A backup comes from a file, so every value is checked and rebuilt before it's shown.
+function cleanGame(g){const N=(v,m=1e9)=>Number.isFinite(+v)?Math.max(0,Math.min(m,Math.round(+v))):0,s=(v,n)=>String(v==null?'':v).slice(0,n);if(!g||!g.id||!GN[g.game]||!Object.hasOwn(GN,g.game)||!Object.hasOwn(MODES,g.mode)||![g.names,g.score,g.base,g.st].every(Array.isArray)||g.names.length<2||g.names.length>6)return null;const n=g.names.length;if(!Number.isInteger(g.win)||g.win<0||g.win>=n)return null;const at=f=>g.names.map((_,t)=>f(t));
+  return{id:s(g.id,40),at:N(g.at,9e15)||Date.now(),game:g.game,mode:g.mode,hi:N(g.hi,5),names:at(t=>s(g.names[t],12)||'Player'),score:at(t=>N(g.score[t])),base:at(t=>N(g.base[t])),win:g.win,rd:N(g.rd,999),st:at(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);return o}),...(g.cpu?{cpu:{t:1}}:{}),log:(Array.isArray(g.log)?g.log:[]).slice(0,3000).map(e=>({t:s(e&&e.t,200),r:N(e&&e.r,999)}))}}
+function takeIn(d){if(d.app!=='casino-dice'||!Array.isArray(d.history))throw 0;const ids=new Set(H.map(g=>g.id));let n=0;for(const x of d.history){const g=cleanGame(x);if(g&&!ids.has(g.id)){H.push(g);ids.add(g.id);n++}}ls.set('cs.history',H);if(d.time&&+d.time.ms>timeLog().ms)ls.set('cs.time',{...timeLog(),ms:+d.time.ms});return n}
+window.takeIn=takeIn;
+let H=ls.get('cs.history');H=Array.isArray(H)?H.map(cleanGame).filter(Boolean):[];
+
+/* ---------- hours logged: counts only while the app is on screen ---------- */
+const TICK=5000;let seen=0;const timeLog=()=>{const t=ls.get('cs.time');return t&&t.ms>=0?t:{ms:0,since:Date.now()}};
+const hours=()=>{const t=timeLog(),m=Math.floor(t.ms/6e4);return `<b>${m<60?`${m} min`:`${Math.floor(m/60)} hr ${m%60} min`}</b> since ${day(t.since)}`};
+function tick(){const now=Date.now(),d=now-seen,on=document.visibilityState==='visible';if(seen&&d>0&&d<TICK*3){const t=timeLog();t.ms+=d;ls.set('cs.time',t)}seen=on?now:0;const e=$('hrs');if(e&&on)e.innerHTML=hours()}
+document.addEventListener('visibilitychange',tick);addEventListener('pagehide',()=>{tick();seen=0});addEventListener('pageshow',tick);setInterval(tick,TICK);
+
+/* ---------- sounds ---------- */
+let ac=null;const REC={chips:{takes:[0],len:1.8,gain:.45},card:{takes:[0],len:.55,gain:.8},ball:{takes:[0],len:1.8,gain:.7},dice:{takes:[0,1,2,3],len:.52,gain:.5},cash:{takes:[0],len:2.5,gain:.5},groan:{takes:[0],len:2.2,gain:.3},clap:{takes:[0],len:4,gain:.5}};
+const muted=()=>!!ls.get('dice.mute');
+// iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets the player's own music keep going.
+function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new(window.AudioContext||window.webkitAudioContext)();for(const n in REC)fetch(`sounds/${n}.mp3`).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,z)=>ac.decodeAudioData(b,y,z))).then(b=>{REC[n].b=b}).catch(()=>{})}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
+addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
+function snd(n,vol=1,delay=0){if(!ac||muted()||document.visibilityState!=='visible')return;const r=REC[n];if(!r.b)return;try{const k=r.takes[Math.floor(Math.random()*r.takes.length)],b=ac.createBufferSource(),g=ac.createGain();b.buffer=r.b;g.gain.value=r.gain*vol;b.connect(g);g.connect(ac.destination);b.start(ac.currentTime+.01+delay,k,r.len)}catch(e){}}
+
+/* ---------- actions ---------- */
+const dlg=h=>{ovl.innerHTML=`<div class="ov"><div class="mod" role="dialog" aria-modal="true" tabindex="-1">${h}</div></div>`;ovl.querySelector('.mod').focus({preventScroll:true})},keep=()=>{ls.set('cs.setup',D);render()},halt=()=>{run++;clearTimeout(timer);lock(false)};
+const hitting=()=>S&&!busy&&/^(up|play|house)$/.test(S.phase);
+const A={
+  home(){location.href='../'},tab(b){tab=b.dataset.v;halt();render();scrollTo(0,0)},
+  set(b){const k=b.dataset.k,v=b.dataset.v;D[k]=k==='game'||k==='mode'?v:JSON.parse(v);if(k==='n')D.app=null;keep()},
+  start(){const n=D.n,N=D.names.slice(0,n).map((x,i)=>x.trim()||(n===1?'You':'Player '+(i+1)));if(new Set(N.map(key)).size<n){toast('Give each player a different name');return}ls.set('cs.setup',D);chip=25;begin({game:D.game,names:N,mode:n>1?D.mode:'app',hi:Math.min(D.hi,n-1),rounds:D.rounds,app:D.app==null?n===1:D.app});scrollTo(0,0)},
+  chip(b){const v=+b.dataset.v;if(S.game==='rl'){chip=v||1e9;render()}else{chip=v||1e9;putBet('x')}},spot(b){putBet(b.dataset.v)},clear:clearBet,
+  deal(){const p=better();if(p<0||!okBet(p))return;step(()=>{S.st[p].bet+=total(S.bets[p]);S.qi++;if(S.qi>=S.q.length)S.phase='up'})},
+  spin(b){const p=better();if(p<0||busy||!okBet(p))return;const two=b.dataset.v==='1';keepUndo();S.two=two;S.st[p].bet+=total(S.bets[p]);S.phase='spin';store();if(S.app)rollIt(two);else render()},
+  unspin(){if(S.phase!=='spin')return;step(()=>{S.st[S.q[S.qi]].bet-=total(S.bets[S.q[S.qi]]);S.phase='bet'})},
+  after(){if(S.phase==='spun')step(afterSpin)},next(){if(S.phase==='pay')step(newRound)},
+  go(b){if(!hitting()||!S.app)return;const h=S.phase==='play'?S.hands[S.q[S.qi]]:null;rollIt(S.phase==='up'||h&&h.n<2||b.dataset.v==='1')},
+  two(b){if(!hitting())return;S.two=b.dataset.v==='1';store();render()},roll(){if(busy||!own())return;rollIt(needTwo())},
+  stand(){if(!hitting()||S.phase!=='play'||S.hands[S.q[S.qi]].n<2)return;step(()=>{say(`${you(S.q[S.qi])} ${solo()?'stand':'stands'} on ${S.hands[S.q[S.qi]].t}`);nextHand()})},
+  dbl(){if(!hitting()||S.phase!=='play')return;const p=S.q[S.qi],h=S.hands[p];if(h.n!==2||S.score[p]<S.bets[p].x)return;S.dbl=!S.dbl;store();render()},
+  sq(b){if(busy)return;const[r,c]=b.dataset.v.split(',').map(Number);if(S.game==='rl'&&S.phase==='bet'){const l=RL[r][c].l;if(colr(l)==='g')toast('You can’t bet on that one');else putBet('n'+l);return}
+    if(!own())return;const two=needTwo();if(two?c<1:c>5){toast(two?'Two dice can’t add up to 1':'One die only goes up to 6');return}land(r,c,two)},
+  undo(){if(!undo.length||busy)return;halt();S=JSON.parse(undo.pop());store();render()},
+  again(){begin(S.setup)},new(){const was=S;halt();S=null;ls.set('cs.game',null);undo=[];ovl.innerHTML='';tab='game';render();scrollTo(0,0);MT.leave(was)},mt(){MT.go(S)},
+  quit(){dlg('<h3>Leave this table?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="red" data-a="new">Leave it</button><button data-a="close">Keep playing</button></div>')},
+  mute(){ls.set('dice.mute',!muted());if(muted()&&ac)ac.suspend();else wake();render()},close(){ovl.innerHTML='';think()},
+  show(b){const g=H.find(x=>x.id===b.dataset.v);if(g)dlg(`<h3>${wonT(g)}</h3><p class="mut" style="margin-bottom:8px">${GN[g.game]}, ${day(g.at)}${g.mode==='app'?'':g.mode==='one'?`, ${esc(g.names[g.hi]||'')} was the house`:', took turns as the house'}</p>${statT(g)}<details><summary>Roll by roll</summary>${logOf(g)}</details><div class="row"><button class="pri" data-a="close">Close</button><button data-a="del" data-v="${esc(g.id)}">Delete this game</button></div>`)},
+  del(b){if(b.dataset.ok){H=H.filter(g=>g.id!==b.dataset.v);ls.set('cs.history',H);ovl.innerHTML='';render();toast('Game deleted')}else{b.dataset.ok=1;b.textContent='Tap again to delete'}},
+  exp(){const f=new File([JSON.stringify({app:'casino-dice',v:1,history:H,time:timeLog()})],`casino-dice-${new Date().toLocaleDateString('en-CA')}.json`,{type:'application/json'}),dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('Backup saved')};
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(e=>{if(e.name!=='AbortError')dl()});else dl()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ovl.innerHTML)A.close()});
+document.addEventListener('input',e=>{const m=/^n([0-5])$/.exec(e.target.id);if(m){D.names[m[1]]=e.target.value;ls.set('cs.setup',D)}});
+document.addEventListener('change',async e=>{if(e.target.id==='imp'&&e.target.files[0]){try{let d=JSON.parse(await e.target.files[0].text());if(d.app==='dice-games')d=d.casino||{};const n=takeIn(d);render();toast(n?`${n} game${n===1?'':'s'} added`:'Nothing new in that backup')}catch(x){toast('That isn’t a Casino Dice backup')}}});
+function render(){const on=tab==='game'&&!!S;document.body.className=(on?'on':'')+(busy?' busy':'');
+  $('nav').innerHTML='<button data-a="home">Home</button>'+[['game',S?'Table':'Setup'],...(S?[['stats','Stats']]:[]),['rec','Records'],['rules','Rules']].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${t}</button>`).join('');if(tab==='stats'&&!S)tab='game';
+  app.innerHTML=tab==='game'?(S?playV():setup()):tab==='stats'?`<h1>Stats</h1><div class="pan">${statT(S)}<h3>Roll by roll</h3>${logOf(S)}${S.phase==='over'?'':'<div class="row"><button data-a="quit">Leave this table</button></div>'}</div>`:tab==='rec'?records():rules();if(on)think()}
+{const g=ls.get('cs.game');if(g&&g.v===1&&Array.isArray(g.hands)&&Array.isArray(g.bets))S=g;else if(g)ls.set('cs.game',null);if(S&&S.app&&S.phase==='spin')S.phase='bet',S.st[S.q[S.qi]].bet-=total(S.bets[S.q[S.qi]]);if(new URLSearchParams(location.search).get('tab')==='rec')tab='rec'}
+render();
+}
+</script>
+</body>
+</html>
