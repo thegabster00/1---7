@@ -125,7 +125,15 @@ All trimmed. All are CC0 unless noted.
 
 All public domain (CC0), trimmed.
 
-- Chips: [Poker chips](https://freesound.org/s/560176/) by Yajhaira
-- Cards: [flipCard](https://freesound.org/s/84322/) by Splashdust
-- Roulette ball: [roulette_casino_evian](https://freesound.org/s/59194/) by f_ilippo
-- Dice, clapping and unhappy crowd: the same files as golf. Big wins: the cash register from basketball
+- Placing a chip: poker chips [1](https://freesound.org/s/201807/), [2](https://freesound.org/s/201806/), [3](https://freesound.org/s/201805/), [4](https://freesound.org/s/201804/), [5](https://freesound.org/s/201809/) and [6](https://freesound.org/s/201808/) by fartheststar
+- Pushing and winning chips: [casino chips](https://freesound.org/s/633997/) by reg7783
+- The house raking chips in: [Stacking poker chips](https://freesound.org/s/706982/) by JesterWhoo
+- Cards: [Card Deal](https://freesound.org/s/787405/) by RealSquink, [Playing Card Deal](https://freesound.org/s/571577/) by el_boss and [deal five cards](https://freesound.org/s/502661/) by eggdeng
+- Shuffle: [Cards being shuffled](https://freesound.org/s/873126/) by beautifuldaymonster1968
+- Roulette wheel and ball: [roulette_casino_evian](https://freesound.org/s/59194/) by f_ilippo
+- Coins: [Coins Fall](https://freesound.org/s/537930/) by belanhud and [Coins falling in bowl](https://freesound.org/s/190031/) by eizzof
+- Counting bills: [money count](https://freesound.org/s/18623/) by Walter_Odington
+- Knocking on the table: [Knock knock](https://freesound.org/s/560225/) by DanaGarcia
+- "Place your bets, please": [Place Your Bets Please](https://freesound.org/s/504967/) by LadyImperatrix
+- The room: [Gambling room background with slight dealer voices](https://freesound.org/s/675863/) by craigsmith, made into a loop
+- Dice, clapping and unhappy crowd: the same files as golf. Blackjacks: the cash register from basketball
