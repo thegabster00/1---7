@@ -22,7 +22,7 @@ Unfinished games don't move. Football's hours, season and custom squares aren't 
 - `football/online.html`: online football, made from `football/index.html` by running `python3 online/build.py` inside `football/`
 - `boxing/sim.js`: plays thousands of fights with the rules in `boxing/index.html` and prints the odds. Run `node boxing/sim.js 500 6` after changing the rules
 - `golf/sim.js`: plays rounds with the courses and rules in `golf/index.html`, from careless to very careful. Run `node golf/sim.js 1` after changing the board, clubs or courses
-- `casino/sim.js`: works out the house edge on every roulette bet and on blackjack from the boards in `casino/index.html`. Run `node casino/sim.js` after changing either board
+- `casino/sim.js`: checks that 1 die and 2 dice have the same odds on every shuffled board, and works out the house edge on roulette and blackjack from the rules in `casino/index.html`. Run `node casino/sim.js` after changing them
 - `sw.js`: offline caching. Raise the number in `V` when sounds, icons or fonts change
 - `fonts/`: Archivo, under the SIL Open Font License (`fonts/OFL.txt`)
 

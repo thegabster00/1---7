@@ -2,7 +2,7 @@
 // the stored copy is used only offline. When sounds, icons or fonts change, raise the number in V.
 // The separate Football (fd-), Basketball (bd-) and Baseball (bsb-) apps share this address, so only ever
 // delete this app's own caches (dice-...).
-const V = 'dice-v12';
+const V = 'dice-v13';
 const SHELL = ['./', './shared.js', './matches.js', './tournament/', './manifest.webmanifest', './fonts/archivo.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './football/', './football/online.html', './football/icon-192.png', ...['whistle', 'kick', 'hit', 'dice', 'coin', 'horn', 'doink', 'drums'].map(x => `./football/sounds/${x}.mp3`),
   './basketball/', ...['cash', 'swish', 'rim', 'cheer'].map(x => `./basketball/${x}.mp3`),

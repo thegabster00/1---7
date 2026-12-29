@@ -1,13 +1,21 @@
-// Works out the house edge from the boards and rules in index.html. Run: node casino/sim.js after changing either board.
+// Checks the boards and works out the house edge from the rules in index.html. Run: node casino/sim.js [boards] after changing them.
 const src=require('fs').readFileSync(__dirname+'/index.html','utf8').match(/\/\* -+ the boards[\s\S]*end of the rules -+ \*\//)[0];
-const R=new Function(src+';return{BJ,RL,SPOT,chance,val,add,houseTwo,handPay,spotPay}')(),pc=x=>(100*x).toFixed(1)+'%';
-// roulette: every bet, exactly
-for(const two of[0,1]){const ev=k=>{let e=0;R.RL.forEach(q=>q.forEach((x,c)=>{e+=R.chance(c,two)*R.spotPay(k,x)}));return e};const n=Array.from({length:34},(_,i)=>ev('n'+(i+1)));
-  console.log(`Roulette, ${two?'2 dice':'1 die'}: ${Object.keys(R.SPOT).map(k=>k+' '+pc(ev(k))).join(', ')}; numbers ${pc(Math.min(...n))} to ${pc(Math.max(...n))}`)}
-// blackjack: the best possible play against the app's house, exactly
-const list=two=>{const M=new Map();R.BJ.forEach(q=>q.forEach((x,c)=>{const p=R.chance(c,two),k=R.val(x.l)+','+x.m;if(p)M.set(k,(M.get(k)||0)+p)}));return[...M].map(([k,p])=>[...k.split(',').map(Number),p])},D=[list(0),list(1)];
-function solve(pick){const hm=new Map(),house=(t,s,n)=>{if(t>=17)return[[t,n,1]];const k=[t,s,Math.min(n,2)].join();if(hm.has(k))return hm.get(k);const o={};for(const[v,,p]of D[+R.houseTwo(t)])for(const[a,b,q]of house(...R.add(t,s,v),n+1)){const j=a+','+Math.min(b,3);o[j]=(o[j]||0)+p*q}const r=Object.entries(o).map(([j,p])=>[...j.split(',').map(Number),p]);hm.set(k,r);return r};let ev=0;
-  for(const[u,,pu]of D[1]){const H=house(...R.add(0,0,u),1),stand=h=>H.reduce((e,[t,n,p])=>e+p*R.handPay(h,{t,n}),0),memo=new Map();
-    const go=(t,s,n,m,half)=>{if(t>21)return-1;if(t===21)return stand({t,n,m,half});const k=[t,s,n,m,half].join();if(memo.has(k))return memo.get(k);const o={S:stand({t,n,m,half})};for(const d of[0,1]){let e=0,x=0;for(const[v,q,p]of D[d]){const[a,b]=R.add(t,s,v),mm=Math.max(m,q),hh=half||!d?1:0;e+=p*go(a,b,3,mm,hh);x+=2*p*(a>21?-1:stand({t:a,n:3,m:mm,half:hh}))}o[d+1]=e;if(n===2)o['D'+(d+1)]=x}const r=pick?o[pick(t)]:Math.max(...Object.values(o));memo.set(k,r);return r};
-    for(const[a,x,p]of D[1])for(const[b,y,q]of D[1]){const[t,s]=R.add(...R.add(0,0,a),b);ev+=pu*p*q*go(t,s,2,Math.max(x,y),0)}}return ev}
-console.log(`Blackjack: best play ${pc(solve())}; 2 dice below 14 then 1 die to 17 ${pc(solve(t=>t<14?2:t<17?1:'S'))}; only 1 die ${pc(solve(t=>t<17?1:'S'))}; only 2 dice ${pc(solve(t=>t<15?2:'S'))}`);
+const R=new Function(src+';return{board,DECK,WHEEL,SPOT,chance,val,add,houseHits,handPay,spotPay}')(),pc=x=>(100*x).toFixed(2)+'%',N=+process.argv[2]||400;
+// 1. On every board, each card is as likely with 1 die as with 2.
+let off=0;for(let i=0;i<20000;i++){const B=R.board(i%2?R.DECK:R.WHEEL),p=[{},{}];B.forEach(q=>q.forEach((x,c)=>[0,1].forEach(t=>{const k=x.join();p[t][k]=(p[t][k]||0)+R.chance(c,t)})));for(const k in p[0])if(Math.abs(p[0][k]-1/36)>1e-12||Math.abs(p[1][k]-1/36)>1e-12)off++}
+console.log(`Boards where 1 die and 2 dice differ: ${off} cards in 20,000 boards`);
+// 2. Roulette: 36 of 37 numbers on the board, so each is 1 in 37.
+const ev=k=>R.WHEEL.reduce((e,[l])=>e+R.spotPay(k,l)/37,0);console.log(`Roulette: ${[...Object.keys(R.SPOT),'n0','n17'].map(k=>k+' '+pc(ev(k))).join(', ')}`);
+// 3. Blackjack on random boards, exactly for each. best: the best move for that board. book: the usual chart's moves, never looking at the board.
+function solve(P,book){const V=[1,2,3,4,5,6,7,8,9,10],hm=new Map(),house=(t,s)=>{if(!R.houseHits(t,s))return{[Math.min(t,22)]:1};const k=t*2+s;if(hm.has(k))return hm.get(k);const o={};for(const v of V){const d=house(...R.add(t,s,v));for(const j in d)o[j]=(o[j]||0)+P[v]*d[j]}hm.set(k,o);return o};
+  let ev=0;const nat=2*P[1]*P[10];
+  for(const u of V){const H={};let ok=0;for(const v of V){if(u+v===11&&(u===1||v===1))continue;ok+=P[v];const d=house(...R.add(...R.add(0,0,u),v));for(const j in d)H[j]=(H[j]||0)+P[v]*d[j]}const pay=t=>{let e=0;for(const j in H)e+=H[j]/ok*(t>21?-1:j>21||t>j?1:t<j?-1:0);return e},St=Array.from({length:23},(_,t)=>pay(t)),m=new Map();
+    const hit=(t,s)=>{let e=0;for(const v of V){const[a,b]=R.add(t,s,v);e+=P[v]*(a>21?-1:go(a,b))}return e},one=(t,s)=>{let e=0;for(const v of V){const[a]=R.add(t,s,v);e+=P[v]*(a>21?-1:St[a])}return 2*e};
+    const go=(t,s)=>{if(t>20)return St[t];const k=t*2+s;if(m.has(k))return m.get(k);let r;if(book){const bad=u>1&&u<7,stay=s?t>18||t===18&&u>1&&u<9:t>16||t>12&&bad||t===12&&u>3&&u<7;r=stay?St[t]:hit(t,s)}else r=Math.max(St[t],hit(t,s));m.set(k,r);return r};
+    const two=(t,s)=>{if(t>20)return St[t];if(book){const d=s?t>12&&t<19&&u>3&&u<7:t===11||t===10&&u>1&&u<10||t===9&&u>2&&u<7;return d?one(t,s):go(t,s)}return Math.max(go(t,s),one(t,s))};
+    for(const a of V)for(const b of V){const p=P[u]*ok*P[a]*P[b],n=a+b===11&&(a===1||b===1);if(n){ev+=p*1.5;continue}const[t,s]=R.add(...R.add(0,0,a),b);let e=two(t,s);
+      if(a===b){let x=0;const[c,d]=R.add(0,0,a);for(const v of V){const[y,z]=R.add(c,d,v);x+=2*P[v]*(a===1?St[y]:two(y,z))}const w=a===1||a===8||a===9&&u!==7&&u<10&&u>1||(a===7||a===2||a===3)&&u>1&&u<8||a===6&&u>1&&u<7;e=book?(w?x:e):Math.max(e,x)}ev+=p*e}}
+  return ev-nat*(1-nat)}
+let A=[],B=[];for(let i=0;i<N;i++){const P=Array(11).fill(0);for(const q of R.board(R.DECK))for(let c=0;c<6;c++)P[R.val(q[c][0])]+=1/36;A.push(solve(P,0));B.push(solve(P,1))}
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,s=B.slice().sort((a,b)=>a-b);
+console.log(`Blackjack over ${N} boards: by the book ${pc(avg(B))} (worst tenth ${pc(s[N/10|0])}, best tenth ${pc(s[N*.9|0])}), best move for each board ${pc(avg(A))}`);
