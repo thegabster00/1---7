@@ -3,7 +3,7 @@ const src=require('fs').readFileSync(__dirname+'/index.html','utf8').match(/\/\*
 const R=new Function(src+';return{board,cards,WHEEL,SPOT,chance,val,add,houseHits,houseTwo,spotPay}')(),pc=x=>(100*x).toFixed(1)+'%',N=+process.argv[2]||400,V=[1,2,3,4,5,6,7,8,9,10];
 // Roulette: each number is as likely with 1 die as with 2, and 36 of 37 are on the board, so each is 1 in 37.
 let off=0;for(let i=0;i<10000;i++){const p=[{},{}];R.board(R.WHEEL).forEach(q=>q.forEach((x,c)=>[0,1].forEach(t=>p[t][x]=(p[t][x]||0)+R.chance(c,t))));for(const k in p[0])if(Math.abs(p[0][k]-1/36)>1e-12||Math.abs(p[1][k]-1/36)>1e-12)off++}
-console.log(`Roulette: ${off} uneven numbers in 10,000 boards. ${[...Object.keys(R.SPOT),'n0','n17'].map(k=>k+' '+pc(R.WHEEL.reduce((e,[l])=>e+R.spotPay(k,l)/37,0))).join(', ')}`);
+console.log(`Roulette: ${off} uneven numbers in 10,000 boards. ${[...Object.keys(R.SPOT),'n0','n17','n17-20','n0-1','n4-5-6','n0-2-3','n16-17-19-20','n0-1-2-3','n1-2-3-4-5-6'].map(k=>k+' '+pc(R.WHEEL.reduce((e,[l])=>e+R.spotPay(k,l)/37,0))).join(', ')}`);
 // Blackjack, exactly for each board. D: the odds of each card with 1 die and with 2. how: null for the best moves on that board,
 // 0 or 1 to always hit with 1 die or 2, or a function (t,s,house card) that says 'S', 0 or 1.
 const oddsOf=B=>[0,1].map(t=>{const p=Array(11).fill(0);B.forEach(q=>q.forEach((x,c)=>p[R.val(x[0])]+=R.chance(c,t)));return p});

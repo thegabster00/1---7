@@ -40,6 +40,8 @@ A match is played in the normal game: the bracket opens it with `?match=CODE.rou
 
 Three games on one page: Battle, Blackjack and Roulette. Battle is blackjack against the house for 2 to 6 players, plus plays to use on each other (force, call out, streak, cover, block). Its code is the block marked `battle` in `casino/index.html`. With two players on a wide screen, each one's cards and plays sit on their own side.
 
+In Roulette everyone bets on one table and one roll settles it. `spotAt` turns a finger's position into a bet (a number, line, corner, row or two rows), and `chipAt` puts the chip there.
+
 ## Adding a sport
 
 Put it in its own folder, then add a line to `SPORTS` in `index.html`, its prefix to `PRE` in `shared.js`, its game lengths to `LEN` in `matches.js` with the `MT.` calls the other sports make, and its files to `sw.js`.
