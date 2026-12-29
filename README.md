@@ -36,6 +36,10 @@ A tournament or series is kept on each device under `dice.events`. With a room c
 
 A match is played in the normal game: the bracket opens it with `?match=CODE.round-match`, the setup screen locks the names and length, and the result goes back by itself. Undoing the end of a game takes the result back out.
 
+## Casino
+
+Three games on one page: Battle, Blackjack and Roulette. Battle is blackjack against the house for 2 to 6 players, plus plays to use on each other (force, call out, streak, cover, block). Its code is the block marked `battle` in `casino/index.html`. With two players on a wide screen, each one's cards and plays sit on their own side.
+
 ## Adding a sport
 
 Put it in its own folder, then add a line to `SPORTS` in `index.html`, its prefix to `PRE` in `shared.js`, its game lengths to `LEN` in `matches.js` with the `MT.` calls the other sports make, and its files to `sw.js`.

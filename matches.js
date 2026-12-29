@@ -12,7 +12,7 @@ let dev=get('dice.dev');if(!/^[a-z0-9]{8}$/.test(dev||''))set('dice.dev',dev=rid
 // Game lengths for each sport. The first number in the list is what a new event starts with.
 const LEN={football:[['g5','5 possessions'],['g10','10 possessions'],['d1','2-minute drill'],['s','Shootout']],basketball:[['25','First to 25'],['50','First to 50'],['100','First to 100']],
   baseball:[['5','5 innings'],['9','9 innings']],boxing:[['3','3 rounds'],['6','6 rounds'],['10','10 rounds']],golf:[['3','3 holes'],['9','9 holes'],['18','18 holes']],
-  casino:[['b5','Blackjack, 5 rounds'],['b10','Blackjack, 10 rounds'],['r5','Roulette, 5 rounds'],['r10','Roulette, 10 rounds']]};
+  casino:[['t5','Battle, 5 rounds'],['t10','Battle, 10 rounds'],['b5','Blackjack, 5 rounds'],['b10','Blackjack, 10 rounds'],['r5','Roulette, 5 rounds'],['r10','Roulette, 10 rounds']]};
 const BO=[1,3,5,7],MAXP=16,WORD={boxing:'Fight',golf:'Round'},word=s=>WORD[s]||'Game';
 
 /* ---------- entries: everything that arrives is checked and rebuilt, since it can come from another device or a file ---------- */
