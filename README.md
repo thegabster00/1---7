@@ -130,10 +130,6 @@ All public domain (CC0), trimmed.
 - The house raking chips in: [Stacking poker chips](https://freesound.org/s/706982/) by JesterWhoo
 - Cards: [Card Deal](https://freesound.org/s/787405/) by RealSquink, [Playing Card Deal](https://freesound.org/s/571577/) by el_boss and [deal five cards](https://freesound.org/s/502661/) by eggdeng
 - Shuffle: [Cards being shuffled](https://freesound.org/s/873126/) by beautifuldaymonster1968
-- Roulette wheel and ball: [roulette_casino_evian](https://freesound.org/s/59194/) by f_ilippo
-- Coins: [Coins Fall](https://freesound.org/s/537930/) by belanhud and [Coins falling in bowl](https://freesound.org/s/190031/) by eizzof
-- Counting bills: [money count](https://freesound.org/s/18623/) by Walter_Odington
-- Knocking on the table: [Knock knock](https://freesound.org/s/560225/) by DanaGarcia
-- "Place your bets, please": [Place Your Bets Please](https://freesound.org/s/504967/) by LadyImperatrix
-- The room: [Gambling room background with slight dealer voices](https://freesound.org/s/675863/) by craigsmith, made into a loop
-- Dice, clapping and unhappy crowd: the same files as golf. Blackjacks: the cash register from basketball
+- Dice: the same file as golf. Blackjacks: the cash register from basketball
+
+The dings, coins, wheel ticks, win and lose tunes and the sounds for each play are made in the browser (`MADE` in `casino/index.html`).

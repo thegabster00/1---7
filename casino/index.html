@@ -127,10 +127,10 @@ function spotPay(k,x){if(x.l==='$')return-1;if(k[0]==='n')return x.l===k.slice(1
 /* ---------- end of the rules ---------- */
 
 const ls=DICE,$=i=>document.getElementById(i),app=$('app'),ovl=$('ovl'),key=DICE.key,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=o=>JSON.parse(JSON.stringify(o));
-const START=500,MIN=5,LOAN=100,APPV='2 (Dec 29)',GN={bt:'Battle',bj:'Blackjack',rl:'Roulette'},MODES={app:'The app',one:'One of us',turns:'Take turns'};
+const START=500,MIN=5,LOAN=100,APPV='3 (Dec 29)',GN={bt:'Battle',bj:'Blackjack',rl:'Roulette'},MODES={app:'The app',one:'One of us',turns:'Take turns'};
 const LAB={t1:'1–11',t2:'12–22',t3:'23–33',r:'Red',b:'Black',o:'Odd',e:'Even',l:'1–17',h:'18–34'},spotN=k=>k[0]==='n'?'Number '+k.slice(1):LAB[k];
 let S=null,tab='game',undo=[],busy=false,run=0,timer=0,chip=25,fresh=0;
-let D=Object.assign({game:'bj',n:1,names:['','','','','',''],mode:'app',hi:0,rounds:10,app:null,room:true},ls.get('cs.setup')||{});
+let D=Object.assign({game:'bj',n:1,names:['','','','','',''],mode:'app',hi:0,rounds:10,app:null},ls.get('cs.setup')||{});
 const $$=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US'),plus=n=>n>0?'+'+$$(n):$$(n),total=b=>Object.values(b||{}).reduce((a,x)=>a+x,0);
 const ST=()=>({w:0,l:0,p:0,bet:0,big:0,bj:0,bust:0,one:0,two:0,num:0,hs:0,fo:0,ca:0,cw:0,bl:0,cv:0,sk:0});
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
@@ -140,7 +140,7 @@ const net=(g,t)=>g.score[t]-g.base[t];
 /* ---------- a night at the table ---------- */
 function begin(o){const n=o.names.length,one=o.mode==='one',base=o.names.map((_,i)=>one&&i===o.hi?START*(n-1)*2:START);
   S={v:1,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),game:o.game,mode:o.mode,hi:o.hi,names:o.names,n:o.mode==='turns'?Math.ceil(o.rounds/n)*n:o.rounds,app:o.app,base,score:base.slice(),out:o.names.map(()=>0),peak:base.slice(),st:o.names.map(ST),rd:0,house:-1,q:[],qi:0,bets:[],hands:[],dh:null,was:[],res:[],two:false,dbl:false,phase:'bet',win:-1,log:[],setup:o};if(S.game==='bt'){const k=Math.max(1,Math.round(S.n/5));S.ab=o.names.map(()=>({force:k,call:k,block:k,cover:k}));S.sk=o.names.map(()=>0)}
-  undo=[];run++;busy=false;tab='game';MT.stamp(S,'casino');newRound();store();render();if(S.game==='rl')snd('push');else snd('shuffle');snd('bets',1,S.game==='rl'?.9:1.5)}
+  undo=[];run++;busy=false;tab='game';MT.stamp(S,'casino');newRound();store();render();if(S.game==='rl')snd('push');else snd('shuffle');snd('start',1,.15)}
 const HAND=()=>({c:[],t:0,s:0,n:0,m:1,half:0,x2:0});
 function newRound(){S.rd++;const n=S.names.length,on=i=>S.score[i]>0;S.house=-1;
   if(S.mode==='one')S.house=S.hi;else if(S.mode==='turns'){let h=(S.rd-1)%n;while(!on(h))h=(h+1)%n;S.house=h}
@@ -195,7 +195,7 @@ function playsOf(p){const A=S.ab[p],mine=S.q[S.qi]===p,bet=S.phase==='bet'&&mine
 const plB=(p,x,who)=>`<button data-a="pl" data-v="${x.k}${p}" class="${x.on&&x.c||''}" ${x.pr!=null?`aria-pressed="${x.pr}"`:''} ${x.on?'':'disabled'}>${who?esc(nm(p))+': ':''}${x.n}<small>${x.i}</small></button>`;
 // One button however many rivals could do it, so it always fits.
 const forceB=()=>{const F=forcers();return F.length?[`<button class="red" data-a="force">Force a hit<small>${F.length>1?`${F.length} players can`:esc(nm(F[0]))}</small></button>`]:[]};
-function usePlay(k,p){if(busy||!bt())return;const x=playsOf(p).find(y=>y.k===k);if(!x||!x.on)return;snd(/^(force|block)$/.test(k)?'knock':'chip');
+function usePlay(k,p){if(busy||!bt())return;const x=playsOf(p).find(y=>y.k===k);if(!x||!x.on)return;snd(k);
   if(k==='force')step(()=>askFor('force',p,S.q[S.qi]));else if(k==='block')step(blockIt);
   else if(k==='streak')step(()=>{S.sb[p]=S.sb[p]?0:1});
   else if(k==='cover')step(()=>{S.cv[p]=1;S.ab[p].cover--;S.st[p].cv++;say(`${nm(p)} covers the bet`)});
@@ -229,14 +229,14 @@ const lock=v=>{busy=v;document.body.classList.toggle('busy',v)};
 function rollIt(two){if(busy)return;lock(true);const my=++run,box=document.querySelector('.tbl'),cols=two?[1,0,0]:[1,0],t=document.createElement('div');t.className='tray spin';if(box)box.append(t);snd('dice');let k=0;const draw=()=>t.innerHTML=cols.map(w=>die(d6(),w)).join('');draw();
   const iv=setInterval(()=>{if(my!==run){clearInterval(iv);t.remove();return}draw();if(++k<7)return;clearInterval(iv);const r=cols.map(d6);t.className='tray';t.innerHTML=cols.map((w,i)=>die(r[i],w)).join('');setTimeout(()=>{t.remove();if(my!==run)return;lock(false);land(r[0]-1,(two?r[1]+r[2]:r[1])-1,two)},480)},70)}
 function land(r,c,two){if(busy)return;const was=S.phase;keepUndo();const f=S.game!=='rl'?playCard(r,c,two):spinTo(r,c,two);S.last=[r,c];fresh=1;store();if(tab!=='game'){render();return}
-  lock(true);const my=++run,cell=app.querySelector(`.cl[data-v="${r},${c}"]`);if(cell)cell.classList.add('lit');snd(S.game!=='rl'?'card':'ball');
-  setTimeout(()=>{if(my!==run)return;render();fresh=0;const box=document.querySelector('.tbl');if(f.msg&&box){const b=document.createElement('div');b.className='bnr'+(f.bad?' bad':'');b.textContent=f.msg;box.append(b);if(f.bad)snd('groan');else if(f.msg==='Blackjack!')snd('cash')}
+  lock(true);const my=++run,cell=app.querySelector(`.cl[data-v="${r},${c}"]`);if(cell)cell.classList.add('lit');snd(S.game!=='rl'?'card':'drop');
+  setTimeout(()=>{if(my!==run)return;render();fresh=0;const box=document.querySelector('.tbl');if(f.msg&&box){const b=document.createElement('div');b.className='bnr'+(f.bad?' bad':'');b.textContent=f.msg;box.append(b);if(f.bad)snd('bust');else if(f.msg==='Blackjack!'){snd('natural');snd('cash',.7,.35)}else if(f.msg==='21!')snd('turn')}
     if(S.phase!==was)moneySnd();setTimeout(()=>{document.querySelectorAll('.bnr').forEach(e=>e.remove());if(my!==run)return;lock(false);think()},f.msg?1000:120)},S.game==='rl'?900:450)}
 function think(){clearTimeout(timer);if(!S||!S.app||S.house>=0||tab!=='game'||busy||!/^(up|house)$/.test(S.phase))return;const g=S.gid,L=S.log.length;timer=setTimeout(()=>{if(S&&S.gid===g&&S.log.length===L&&tab==='game'&&!busy&&!ovl.innerHTML)rollIt(S.phase==='up'||houseTwo(S.dh.t))},650)}
 function step(fn){if(busy)return;const was=S.phase;keepUndo();fn();store();render();if(S.phase!==was)moneySnd()}
-// What the table sounds like once the chips have moved: coins for a big win, chips sliding over for any other, and the house raking in the rest.
-function moneySnd(){const P=S.phase,rl=S.game==='rl';if(rl?P==='spun':P==='pay'||P==='over'){const k=rl?S.spun.k:Math.max(...S.res.map(r=>r.k));if(k>=200)snd('coins');else if(k>0)snd('push');else if(rl?k<0:S.res.some(r=>r.k<0))snd('rake')}
-  if(P==='over'){if(solo()&&S.win)snd('groan',1,.8);else{snd('bills',1,.9);snd('clap',.8,1)}}}
+// Once the chips have moved: a ding for a win, more for a big one, two low notes for a loss. The chips slide over to whoever won them.
+function moneySnd(){const P=S.phase,rl=S.game==='rl';if(rl?P==='spun':P==='pay'||P==='over'){const k=rl?S.spun.k:Math.max(...S.res.map(r=>r.k));if(k>=200)snd('big');else if(k>0)snd('win');else if(rl?k<0:S.res.some(r=>r.k<0))snd('lose');else snd('tie');if(k>0)snd('push',.8,.1);else if(k<0)snd('rake',1,.1)}
+  if(P==='over'){snd(solo()&&S.win?'over':'champ',1,.9)}}
 
 /* ---------- the table ---------- */
 const SUIT=['M0-9C6-3 9 0 9 4C9 8 4 9 1 5Q2 9 4 10H-4Q-2 9-1 5C-4 9-9 8-9 4C-9 0-6-3 0-9Z','M0 10C-6 4-10 1-10-4C-10-9-3-10 0-5C3-10 10-9 10-4C10 1 6 4 0 10Z','M0-10L8 0L0 10L-8 0Z','M0-10A4.500 4.500 0 0 1 3.500-3A4.500 4.500 0 1 1 1 4Q2 8 4 10H-4Q-2 8-1 4A4.500 4.500 0 1 1-3.500-3A4.500 4.500 0 0 1 0-10Z'];
@@ -302,7 +302,6 @@ function setup(){const M=MT.next('casino'),mk=M&&M.e+M.m+M.n;if(M&&mk!==mk0){mk0
   ${D.game==='bt'?'<p class="mut" style="margin-top:10px">Real blackjack against the house, racing each other for the most money. Use your plays to hit your rivals and protect yourself.</p>':n>1?`<div class="nomt"><span class="lbl">Who’s the house?</span>${seg('mode',Object.entries(MODES),D.mode)}${D.mode==='one'?`<div style="margin-top:6px">${seg('hi',Array.from({length:n},(_,i)=>[i,pn(i)]),hi)}</div>`:''}<p class="mut" style="margin-top:6px">${NOTE[D.mode]}</p></div>`:''}
   <div class="nomt"><span class="lbl">Rounds</span>${seg('rounds',[[5,5],[10,10],[20,20]],D.rounds)}</div>
   <span class="lbl">Dice</span>${seg('app',[[false,'Our own'],[true,'App rolls']],ap)}
-  <span class="lbl">Casino room noise</span>${seg('room',[[true,'On'],[false,'Off']],D.room!==false)}
   <button class="pri go" data-a="start">${D.game!=='rl'?'Deal':'Open the table'}</button><p class="mut" style="margin-top:10px;text-align:center">${D.mode==='one'&&n>1&&D.game!=='bt'?'Players start':n>1?'Everyone starts':'You start'} with ${$$(START)} in play chips. They’re just for fun and never worth real money.</p></div>`}
 
 /* ---------- stats, records, rules ---------- */
@@ -322,7 +321,7 @@ function rules(){const s=(t,a,o)=>`<details${o?' open':''}><summary>${t}</summar
   ${s('Roulette',['Put chips on colors, odd or even, groups or single numbers. Then pick 1 die or 2 and spin.','<b>1 die:</b> every square has the same chance. On 0 or 00 you get half back on everything except single numbers.','<b>2 dice:</b> ×2 and ×3 squares multiply what your bets win, but on a <b>$</b> square the house takes everything.','Red, black, odd, even, 1 to 17 and 18 to 34 pay 1 to 1.','1 to 11, 12 to 22 and 23 to 33 pay 2 to 1. 34 isn’t in any of them.','A single number pays 34 to 1. It’s never multiplied.'])}
   ${s('Who’s the house?',['<b>The app:</b> you all play against the house, and the most chips at the end wins.','<b>One of us:</b> one player takes the bets and pays the wins all night. They start with a bigger stack.','<b>Take turns:</b> the house moves around the table each round.','A player who’s the house can only pay what they have. If they run out, whoever is paid last can come up short.','If the lead is tied after the last round, you play another. If the leaders go broke together, each gets $100 to settle it.'])}
   ${s('What are the odds?',['Played well, blackjack is close to even. Always using 1 die, or always 2, costs about 8% of your bet or more, so mix them.','In roulette the house keeps about 3% of each bet with 1 die and about 4% with 2 dice, where the swings are bigger. Groups with 1 die cost about 6%.','With 2 dice, a number is a fair bet only if it’s also on the right side. The rest had their second spot taken by a <b>$</b>.'])}
-  <p class="mut" style="margin-top:14px">The chips are play money. They can’t be bought, sold or cashed in.</p><p class="mut" style="margin-top:8px">Sounds are recordings from Freesound, credited in the app’s README. Version ${APPV}.</p></div>`}
+  <p class="mut" style="margin-top:14px">The chips are play money. They can’t be bought, sold or cashed in.</p><p class="mut" style="margin-top:8px">The card, chip and dice sounds are recordings from Freesound, credited in the app’s README. Version ${APPV}.</p></div>`}
 // A backup comes from a file, so every value is checked and rebuilt before it's shown.
 function cleanGame(g){const N=(v,m=1e9)=>Number.isFinite(+v)?Math.max(0,Math.min(m,Math.round(+v))):0,s=(v,n)=>String(v==null?'':v).slice(0,n);if(!g||!g.id||!GN[g.game]||!Object.hasOwn(GN,g.game)||!Object.hasOwn(MODES,g.mode)||![g.names,g.score,g.base,g.st].every(Array.isArray)||g.names.length<2||g.names.length>6)return null;const n=g.names.length;if(!Number.isInteger(g.win)||g.win<0||g.win>=n)return null;const at=f=>g.names.map((_,t)=>f(t));
   return{id:s(g.id,40),at:N(g.at,9e15)||Date.now(),game:g.game,mode:g.mode,hi:N(g.hi,5),names:at(t=>s(g.names[t],12)||'Player'),score:at(t=>N(g.score[t])),base:at(t=>N(g.base[t])),win:g.win,rd:N(g.rd,999),st:at(t=>{const o=ST();for(const k in o)o[k]=N((g.st[t]||{})[k]);return o}),...(g.cpu?{cpu:{t:1}}:{}),log:(Array.isArray(g.log)?g.log:[]).slice(0,3000).map(e=>({t:s(e&&e.t,200),r:N(e&&e.r,999)}))}}
@@ -337,20 +336,43 @@ function tick(){const now=Date.now(),d=now-seen,on=document.visibilityState==='v
 document.addEventListener('visibilitychange',tick);addEventListener('pagehide',()=>{tick();seen=0});addEventListener('pageshow',tick);setInterval(tick,TICK);
 
 /* ---------- sounds ---------- */
-let ac=null;// Each file holds a few takes, so a sound that repeats doesn't play the same way twice in a row. takes: where each one starts.
+let ac=null;
+/* made sounds */
+// Built from plain tones, so they need no files. c: the audio context, o: where it goes, t: when it starts.
+const tone=(c,o,t,f,len,v,type='sine',to)=>{const s=c.createOscillator(),g=c.createGain();s.type=type;s.frequency.setValueAtTime(f,t);if(to)s.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(g);g.connect(o);s.start(t);s.stop(t+len+.02)};
+const bell=(c,o,t,f,v=.2,len=.9)=>{tone(c,o,t,f,len,v);tone(c,o,t,f*2.01,len*.6,v*.35);tone(c,o,t,f*3.9,len*.25,v*.18)};
+const puff=(c,o,t,len,v,f,q=1)=>{const n=Math.ceil(c.sampleRate*len),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=c.createBufferSource(),g=c.createGain(),w=c.createBiquadFilter();w.type='bandpass';w.frequency.value=f;w.Q.value=q;g.gain.value=v;s.buffer=b;s.connect(w);w.connect(g);g.connect(o);s.start(t)};
+const coin=(c,o,t,v=.1)=>{tone(c,o,t,1976,.08,v,'square');tone(c,o,t+.07,2637,.3,v,'square')};
+const MADE={
+  tap:(c,o,t)=>{tone(c,o,t,900,.07,.4,'triangle',500)},
+  turn:(c,o,t)=>bell(c,o,t,880,.16,.6),
+  start:(c,o,t)=>[523,659,784].forEach((f,i)=>bell(c,o,t+i*.09,f,.18,.6)),
+  last:(c,o,t)=>[0,.22].forEach(d=>bell(c,o,t+d,1047,.22,.7)),
+  stand:(c,o,t)=>{puff(c,o,t,.09,.6,260,.8);tone(c,o,t,170,.12,.35,'sine',90)},
+  tick:(c,o,t)=>{let x=0,g=.045;while(x<1.75){puff(c,o,t+x,.025,1.6,2600,2);tone(c,o,t+x,1500,.03,.2,'triangle');x+=g;g*=1.11}}, // the wheel, slowing down
+  drop:(c,o,t)=>{[0,.13,.22,.28].forEach((d,i)=>{puff(c,o,t+d,.04,.9-i*.18,1900-i*150,2);tone(c,o,t+d,700-i*60,.05,.16-i*.03,'triangle')});bell(c,o,t+.42,1319,.16,.6)},
+  win:(c,o,t)=>[784,1175].forEach((f,i)=>bell(c,o,t+i*.11,f,.24,.8)),
+  big:(c,o,t)=>{[784,988,1175,1568].forEach((f,i)=>bell(c,o,t+i*.09,f,.2,.8));for(let i=0;i<9;i++)coin(c,o,t+.4+i*.085,.05+.03*(i%2))},
+  natural:(c,o,t)=>[523,659,784,1047,1319].forEach((f,i)=>bell(c,o,t+i*.08,f,.2,i>3?1.4:.6)),
+  tie:(c,o,t)=>bell(c,o,t,587,.18,.6),
+  lose:(c,o,t)=>[440,330].forEach((f,i)=>tone(c,o,t+i*.16,f,.36,.38,'triangle')),
+  bust:(c,o,t)=>{puff(c,o,t,.12,.5,300,.7);[294,277,262,220].forEach((f,i)=>tone(c,o,t+i*.13,f,i>2?.5:.16,.34,'triangle',i>2?165:0))},
+  force:(c,o,t)=>{puff(c,o,t,.2,.9,900,.6);tone(c,o,t,520,.28,.26,'sawtooth',90);tone(c,o,t+.02,130,.3,.4,'sine',50)},
+  block:(c,o,t)=>{puff(c,o,t,.05,.8,3200,2);[620,933,1410].forEach((f,i)=>tone(c,o,t,f,.7-i*.15,.16-i*.03,i?'sine':'triangle'))},
+  cover:(c,o,t)=>[392,523].forEach((f,i)=>tone(c,o,t+i*.09,f,.35,.22,'triangle')),
+  call:(c,o,t)=>[0,.13].forEach(d=>{tone(c,o,t+d,660,.12,.26,'square');tone(c,o,t+d,880,.12,.16,'square')}),
+  streak:(c,o,t)=>[523,659,784,1047,1319,1568].forEach((f,i)=>tone(c,o,t+i*.055,f,.16,.24,'square')),
+  champ:(c,o,t)=>[[523,0],[523,.14],[523,.28],[784,.42],[659,.66],[784,.8]].forEach(([f,d],i)=>{bell(c,o,t+d,f,.2,i>4?1.5:.5);tone(c,o,t+d,f/2,i>4?.9:.2,.12,'triangle')}),
+  over:(c,o,t)=>[392,370,349,294].forEach((f,i)=>tone(c,o,t+i*.2,f,i>2?.9:.24,.32,'triangle'))};
+/* end of made sounds */
+// Each file holds a few takes, so a sound that repeats doesn't play the same way twice in a row. takes: where each one starts.
 const REC={chip:{takes:[0,0.45,0.9,1.35,1.8,2.25],len:.42,gain:.5},push:{takes:[0,1.7,3.4,5.1,6.8],len:1.6,gain:.5},rake:{takes:[0,1.4],len:1.35,gain:.5},card:{takes:[0,0.45,0.9,1.35,1.8,2.25],len:.42,gain:.7},shuffle:{takes:[0,2.2,4.4],len:2.15,gain:.5},
-  wheel:{takes:[0],len:3.38,gain:.8},ball:{takes:[0,2.4],len:2.35,gain:.7},coins:{takes:[0,3.2],len:3.15,gain:.45},bills:{takes:[0,2.4],len:2.35,gain:.6},knock:{takes:[0,0.75,1.5],len:.7,gain:.55},bets:{takes:[0,2.2,4.4,6.6],len:2.1,gain:.6},
-  dice:{takes:[0,1,2,3],len:.52,gain:.5},cash:{takes:[0],len:2.5,gain:.5},groan:{takes:[0],len:2.2,gain:.3},clap:{takes:[0],len:4,gain:.5},room:{takes:[0],len:29,gain:.35}};
+  dice:{takes:[0,1,2,3],len:.52,gain:.5},cash:{takes:[0],len:2.5,gain:.5}};
 const muted=()=>!!ls.get('dice.mute');
 // iPhones only start sound from a tap, so every tap makes sure it's awake. 'ambient' lets the player's own music keep going.
-function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new(window.AudioContext||window.webkitAudioContext)();for(const n in REC)fetch(`sounds/${n}.mp3`).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,z)=>ac.decodeAudioData(b,y,z))).then(b=>{const r=REC[n];r.b=b;if(n==='room')room();else if(r.want>performance.now()-1500)snd(n,r.vol)}).catch(()=>{})}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
-// The murmur of the room: a loop, only while a table is on screen. It plays from .5 to 28.5 seconds, where the sound joins up with itself.
-let hum=null;function room(){const on=ac&&REC.room.b&&!muted()&&S&&tab==='game'&&D.room!==false&&document.visibilityState==='visible';if(!!on===!!hum)return;try{
-  if(on){const b=ac.createBufferSource(),g=ac.createGain();b.buffer=REC.room.b;b.loop=true;b.loopStart=.5;b.loopEnd=28.5;g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(REC.room.gain,ac.currentTime+1.5);b.connect(g);g.connect(ac.destination);b.start(0,.5+Math.random()*27);hum={b,g}}
-  else{const{b,g}=hum;hum=null;g.gain.cancelScheduledValues(ac.currentTime);g.gain.setTargetAtTime(0,ac.currentTime,.15);b.stop(ac.currentTime+.8)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>room());
+function wake(){if(muted())return;try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='ambient';ac=new(window.AudioContext||window.webkitAudioContext)();for(const n in REC)fetch(`sounds/${n}.mp3`).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>new Promise((y,z)=>ac.decodeAudioData(b,y,z))).then(b=>{const r=REC[n];r.b=b;if(r.want>performance.now()-1500)snd(n,r.vol)}).catch(()=>{})}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
 addEventListener('pointerdown',wake,true);addEventListener('click',wake,true);
-function snd(n,vol=1,delay=0){if(!ac||muted()||document.visibilityState!=='visible')return;const r=REC[n];if(!r.b){r.want=performance.now();r.vol=vol;return}try{const N=r.takes.length,i=r.i=N<2?0:r.i==null?Math.floor(Math.random()*N):(r.i+1+Math.floor(Math.random()*(N-1)))%N,k=r.takes[i],b=ac.createBufferSource(),g=ac.createGain();b.buffer=r.b;g.gain.value=r.gain*vol;b.connect(g);g.connect(ac.destination);b.start(ac.currentTime+.01+delay,k,r.len)}catch(e){}}
+function snd(n,vol=1,delay=0){if(!ac||muted()||document.visibilityState!=='visible')return;if(MADE[n]){try{const g=ac.createGain();g.gain.value=vol*.8;g.connect(ac.destination);MADE[n](ac,g,ac.currentTime+.01+delay)}catch(e){}return}const r=REC[n];if(!r.b){r.want=performance.now();r.vol=vol;return}try{const N=r.takes.length,i=r.i=N<2?0:r.i==null?Math.floor(Math.random()*N):(r.i+1+Math.floor(Math.random()*(N-1)))%N,k=r.takes[i],b=ac.createBufferSource(),g=ac.createGain();b.buffer=r.b;g.gain.value=r.gain*vol;b.connect(g);g.connect(ac.destination);b.start(ac.currentTime+.01+delay,k,r.len)}catch(e){}}
 
 /* ---------- actions ---------- */
 const dlg=h=>{ovl.innerHTML=`<div class="ov"><div class="mod" role="dialog" aria-modal="true" tabindex="-1">${h}</div></div>`;ovl.querySelector('.mod').focus({preventScroll:true})},keep=()=>{ls.set('cs.setup',D);render()},halt=()=>{run++;clearTimeout(timer);lock(false)};
@@ -359,20 +381,20 @@ const A={
   home(){location.href='../'},tab(b){tab=b.dataset.v;halt();render();scrollTo(0,0)},
   set(b){const k=b.dataset.k,v=b.dataset.v;D[k]=k==='game'||k==='mode'?v:JSON.parse(v);if(k==='n')D.app=null;if(D.game==='bt'&&D.n<2)D.n=2;keep()},
   start(){const n=D.game==='bt'?Math.max(2,D.n):D.n,N=D.names.slice(0,n).map((x,i)=>x.trim()||(n===1?'You':'Player '+(i+1)));if(new Set(N.map(key)).size<n){toast('Give each player a different name');return}ls.set('cs.setup',D);chip=25;begin({game:D.game,names:N,mode:n>1&&D.game!=='bt'?D.mode:'app',hi:Math.min(D.hi,n-1),rounds:D.rounds,app:D.app==null?n===1:D.app});scrollTo(0,0)},
-  chip(b){const v=+b.dataset.v;if(S.game==='rl'){chip=v||1e9;render()}else{chip=v||1e9;putBet('x')}},spot(b){putBet(b.dataset.v)},clear:clearBet,
+  chip(b){const v=+b.dataset.v;if(S.game==='rl'){chip=v||1e9;snd('tap');render()}else{chip=v||1e9;putBet('x')}},spot(b){putBet(b.dataset.v)},clear:clearBet,
   deal(){const p=better();if(p<0||busy||!okBet(p))return;snd('push',.6);step(()=>{S.st[p].bet+=total(S.bets[p]);if(bt()&&S.sb[p])say(`${nm(p)} plays a streak: a win pays ×${bonus(p)}`);if(bt()&&S.call[p]>=0)askFor('call',p,S.call[p]);else betsOn()})},
   force(){const F=forcers();if(F.length===1)usePlay('force',F[0]);else if(F.length)dlg(`<h3>Who’s forcing the hit?</h3><p>${esc(nm(S.q[S.qi]))} has to take a card with 2 dice.</p><div class="row">${F.map(i=>`<button class="red" data-a="by" data-v="${i}">${esc(nm(i))}</button>`).join('')}<button data-a="close">Never mind</button></div>`)},by(b){ovl.innerHTML='';usePlay('force',+b.dataset.v)},
-  pl(b){const m=/^([a-z]+)(\d)$/.exec(b.dataset.v);usePlay(m[1],+m[2])},who(b){ovl.innerHTML='';const t=+b.dataset.v;if(S.phase==='bet')step(()=>{S.call[better()]=t})},take(){if(S.phase==='ask')step(()=>takeIt(S.ask.k,S.ask.to))},pass(){if(S.phase==='chance')step(()=>{S.phase='play';nextHand()})},
-  spin(b){const p=better();if(p<0||busy||!okBet(p))return;const two=b.dataset.v==='1';keepUndo();S.two=two;S.st[p].bet+=total(S.bets[p]);S.phase='spin';store();snd('wheel');if(S.app)rollIt(two);else render()},
+  pl(b){const m=/^([a-z]+)(\d)$/.exec(b.dataset.v);usePlay(m[1],+m[2])},who(b){ovl.innerHTML='';const t=+b.dataset.v;if(S.phase==='bet')step(()=>{S.call[better()]=t})},take(){if(S.phase==='ask'&&!busy)snd('tap');if(S.phase==='ask')step(()=>takeIt(S.ask.k,S.ask.to))},pass(){if(S.phase==='chance')step(()=>{S.phase='play';nextHand()})},
+  spin(b){const p=better();if(p<0||busy||!okBet(p))return;const two=b.dataset.v==='1';keepUndo();S.two=two;S.st[p].bet+=total(S.bets[p]);S.phase='spin';store();snd('tick');if(S.app)rollIt(two);else render()},
   unspin(){if(S.phase!=='spin')return;step(()=>{S.st[S.q[S.qi]].bet-=total(S.bets[S.q[S.qi]]);S.phase='bet'})},
-  after(){if(S.phase==='spun')step(afterSpin)},next(){if(S.phase!=='pay'||busy)return;step(newRound);if(S.game!=='rl')snd('shuffle',.7);if(S.rd===S.n)snd('bets',1,S.game==='rl'?.2:1.3)},
+  after(){if(S.phase==='spun'&&!busy)snd('tap');if(S.phase==='spun')step(afterSpin)},next(){if(S.phase!=='pay'||busy)return;step(newRound);if(S.game!=='rl')snd('shuffle',.7);if(S.rd===S.n)snd('last',1,.1)},
   go(b){if(!hitting()||!S.app)return;const h=S.phase==='play'?S.hands[S.q[S.qi]]:null;rollIt(S.phase==='up'||!!S.must||h&&h.n<2||b.dataset.v==='1')},
-  two(b){if(!hitting()||S.must)return;S.two=b.dataset.v==='1';store();render()},roll(){if(busy||!own())return;rollIt(needTwo())},
-  stand(){if(!hitting()||S.phase!=='play'||S.must||S.hands[S.q[S.qi]].n<2)return;step(()=>{say(`${you(S.q[S.qi])} ${solo()?'stand':'stands'} on ${S.hands[S.q[S.qi]].t}`);if(forcers().length)S.phase='chance';else nextHand()})},
+  two(b){if(!hitting()||S.must)return;snd('tap');S.two=b.dataset.v==='1';store();render()},roll(){if(busy||!own())return;rollIt(needTwo())},
+  stand(){if(!hitting()||S.phase!=='play'||S.must||S.hands[S.q[S.qi]].n<2)return;snd('stand');step(()=>{say(`${you(S.q[S.qi])} ${solo()?'stand':'stands'} on ${S.hands[S.q[S.qi]].t}`);if(forcers().length)S.phase='chance';else nextHand()})},
   dbl(){if(!hitting()||S.phase!=='play')return;const p=S.q[S.qi],h=S.hands[p];if(S.must||h.n!==2||S.score[p]<S.bets[p].x)return;S.dbl=!S.dbl;if(S.dbl)snd('push');store();render()},
   sq(b){if(busy)return;const[r,c]=b.dataset.v.split(',').map(Number);if(S.game==='rl'&&S.phase==='bet'){const l=RL[r][c].l;if(colr(l)==='g')toast('You can’t bet on that one');else putBet('n'+l);return}
     if(!own())return;const two=needTwo();if(two?c<1:c>5){toast(two?'Two dice can’t add up to 1':'One die only goes up to 6');return}land(r,c,two)},
-  undo(){if(!undo.length||busy)return;halt();S=JSON.parse(undo.pop());store();render()},
+  undo(){if(!undo.length||busy)return;snd('tap');halt();S=JSON.parse(undo.pop());store();render()},
   again(){begin(S.setup)},new(){const was=S;halt();S=null;ls.set('cs.game',null);undo=[];ovl.innerHTML='';tab='game';render();scrollTo(0,0);MT.leave(was)},mt(){MT.go(S)},
   quit(){dlg('<h3>Leave this table?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="red" data-a="new">Leave it</button><button data-a="close">Keep playing</button></div>')},
   mute(){ls.set('dice.mute',!muted());if(muted()&&ac)ac.suspend();else wake();render()},close(){ovl.innerHTML='';think()},
@@ -386,7 +408,7 @@ document.addEventListener('input',e=>{const m=/^n([0-5])$/.exec(e.target.id);if(
 document.addEventListener('change',async e=>{if(e.target.id==='imp'&&e.target.files[0]){try{let d=JSON.parse(await e.target.files[0].text());if(d.app==='dice-games')d=d.casino||{};const n=takeIn(d);render();toast(n?`${n} game${n===1?'':'s'} added`:'Nothing new in that backup')}catch(x){toast('That isn’t a Casino Dice backup')}}});
 function render(){const on=tab==='game'&&!!S;document.body.className=(on?'on':'')+(busy?' busy':'');
   $('nav').innerHTML='<button data-a="home">Home</button>'+[['game',S?'Table':'Setup'],...(S?[['stats','Stats']]:[]),['rec','Records'],['rules','Rules']].map(([k,t])=>`<button data-a="tab" data-v="${k}" aria-current="${tab===k}">${t}</button>`).join('');if(tab==='stats'&&!S)tab='game';
-  app.innerHTML=tab==='game'?(S?playV():setup()):tab==='stats'?`<h1>Stats</h1><div class="pan">${statT(S)}<h3>Roll by roll</h3>${logOf(S)}${S.phase==='over'?'':'<div class="row"><button data-a="quit">Leave this table</button></div>'}</div>`:tab==='rec'?records():rules();if(on)think();room()}
+  app.innerHTML=tab==='game'?(S?playV():setup()):tab==='stats'?`<h1>Stats</h1><div class="pan">${statT(S)}<h3>Roll by roll</h3>${logOf(S)}${S.phase==='over'?'':'<div class="row"><button data-a="quit">Leave this table</button></div>'}</div>`:tab==='rec'?records():rules();if(on)think()}
 {const g=ls.get('cs.game');if(g&&g.v===1&&Array.isArray(g.hands)&&Array.isArray(g.bets))S=g;else if(g)ls.set('cs.game',null);if(S&&S.app&&S.phase==='spin')S.phase='bet',S.st[S.q[S.qi]].bet-=total(S.bets[S.q[S.qi]]);if(new URLSearchParams(location.search).get('tab')==='rec')tab='rec'}
 render();
 }
