@@ -229,6 +229,7 @@ body{transition:background .3s}
 <nav id="nav" aria-label="Sections"></nav>
 <div id="ovl"></div>
 <script src="../shared.js"></script>
+<script src="../matches.js"></script>
 <script>
 {
 /* ---------- the board ---------- */
@@ -393,7 +394,7 @@ function act(fn){const lk0=Luck.mark(S);if(!cAct)undo.push(JSON.stringify(S));if
   syncHist();save();render();const won=S.phase==='over'&&was!=='over',f=fx||{};
   if(won)f.win=S.score[0]>S.score[1]?0:1;f.msgs=news(sc,h0,i0,b0,won);f.jam=jam(sc,h0,i0,b0);if(f.jam&&f.jam[2])f.msgs.push(f.jam[2]);f.sc=sc;f.t=h0;if(fx||won||f.msgs.length)play(f);Luck.news(S,lk0,toast)}
 // A finished game is saved once; undoing past the last out takes it back out.
-function syncHist(){if(!S)return;const i=H.findIndex(g=>g.id===S.gid);
+function syncHist(){if(!S)return;MT.sync(S,'baseball');const i=H.findIndex(g=>g.id===S.gid);
   if(S.phase==='over'){const rec=copy({id:S.gid,at:S.at,names:S.names,mlb:S.mlb,score:S.score,line:S.line,n:S.n,st:S.st,dice:S.dice,lu:Luck.save(S),cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined,sp:S.sp,field:S.field,win:S.score[0]>S.score[1]?0:1,log:S.log});
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('bsb.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('bsb.history',H)}}
@@ -674,10 +675,11 @@ const A={
   start(){const g=id=>document.getElementById(id).value,cpu=modeOf()==='cpu',cs=draft.cs||0,nv=i=>cpu&&i===cs?'Computer':g('n'+i).trim(),a=nv(0)||(cpu?'You':'Away'),b=nv(1)||(cpu?'You':'Home');
     S=fresh([a.slice(0,16),b.slice(0,16)],[g('t0'),g('t1')],inn());if(cpu){S.cpu={t:cs,lv:ls.get('bsb.lv')??1,app:!!ls.get('bsb.app')};ls.set('dice.me',S.names[1-cs])}if(draft.cu)S.cu=draft.cu;
     {const k=pickF(),P=FK.filter(c=>(c!=='home'||S.mlb[1])&&(c!=='xmas'||new Date().getMonth()===11));S.field=k==='random'?P[Math.floor(Math.random()*P.length)]:okF(k)}
-    undo=[];draft={};moWas=0;log(`Play ball! ${S.names[0]} bat first`,null);save();render();scrollTo(0,0);warm();intro();think()},
+    undo=[];draft={};moWas=0;log(`Play ball! ${S.names[0]} bat first`,null);MT.stamp(S,'baseball');save();render();scrollTo(0,0);warm();intro();think()},
   home(){location.href='../'},
   newGame(){if(S&&S.phase==='over')return A.reset();dlg(`<h3>Start a new game?</h3><p>The current score and stats will be cleared.</p><div class="row"><button class="bad" data-a="reset">New game</button><button class="ghost" data-a="close">Keep playing</button></div>`)},
-  reset(){hush();ovl.innerHTML='';S=null;undo=[];ls.set('bsb.game',null);tab='game';render()},
+  reset(){const was=S;hush();ovl.innerHTML='';S=null;undo=[];ls.set('bsb.game',null);tab='game';render();MT.leave(was)},
+  mt(){MT.go(S)},
   close(){ovl.innerHTML='';if(S&&tab==='game')think()},
   who(b){who=b.dataset.v||null;render();if(who)scrollTo({top:0,behavior:'smooth'})},
   game(b){showGame(b.dataset.v)},
@@ -780,7 +782,7 @@ function panel2(){const o=S.h,d=1-o,ph=S.phase;
   if(ph==='bat'){const du=`<div class="row duo"><button class="lt" data-a="offm" ${anyOff()?'':'disabled'}>${nm(o)}: bat call (${S.oc[o]})</button><button class="org" data-a="defm">${nm(d)}: field call (${S.dc[d]})</button></div>`;
     if(S.sign==='bunt')return `${sitV(`${nm(o)} bunting`,o)}${du}<div class="prompt"><p>Roll the white die and tap it.</p>${six('buntN',buntF)}</div>`;
     return `${sitV(`${nm(o)} batting`,o)}${how()}${du}${chart()}`}
-  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}${S.i>S.n?` in ${S.i}`:''}</p><div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button><button data-a="newGame">New game</button><button data-a="undo" ${undo.length?'':'disabled'}>Undo</button></div></div>`}
+  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}${S.i>S.n?` in ${S.i}`:''}</p>${S.mt?`<div class="row">${MT.back(S)}</div>`:''}<div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button>${S.mt?'':'<button data-a="newGame">New game</button>'}<button data-a="undo" ${undo.length?'':'disabled'}>Undo</button></div></div>`}
   return ''}
 
 /* ---------- box score ---------- */
@@ -877,9 +879,9 @@ function restore(f){const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(
 // S.cpu = {t: its side, lv: 0 rookie / 1 pro / 2 all-star, app: the app rolls the player's dice too}. Its dice are as fair as anyone's:
 // only its decisions change with the level. It plays through the same rules functions as a person's taps.
 const LV=['Rookie','Pro','All-Star'],LVT=['Makes plenty of mistakes. Good for learning the game.','Plays solid baseball with the odd bad call.','Knows the odds on every square and saves its calls for when they count.'];
-const modeOf=()=>ls.get('bsb.mode')==='cpu'?'cpu':'two',inn=()=>ls.get('bsb.inn')===5?5:9;
+const modeOf=()=>!MT.next('baseball')&&ls.get('bsb.mode')==='cpu'?'cpu':'two',inn=()=>{const M=MT.next('baseball');return (M?+M.len:ls.get('bsb.inn'))===5?5:9};
 const seg=(a,o,v)=>`<div class="seg">${o.map(([k,l])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${String(k)===String(v)}">${l}</button>`).join('')}</div>`;
-const FREE=['tab','menu','newGame','reset','close','mute','fld','field','cus','cu'];
+const FREE=['mt','tab','menu','newGame','reset','close','mute','fld','field','cus','cu'];
 let SPD=1; // 1 = normal pace
 let cAct=false,crun=false,ct=null;
 function d6(){const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>=252);return a[0]%6+1}
@@ -966,14 +968,14 @@ function cpuPanel(){const c=S.cpu.t,u=1-c,o=S.h,ph=S.phase,app=S.cpu.app,busy=cp
 /* ---------- setup and page ---------- */
 function pastSel(i){const m={};for(const g of H.slice().sort((a,b)=>a.at-b.at))g.names.forEach((n,t)=>{if(!g.cpu||g.cpu.t!==t)m[key(n)]=n});for(const n of DICE.names())m[key(n)]=m[key(n)]||n;const ns=Object.values(m).sort((a,b)=>a.localeCompare(b));
   return ns.length?`<select id="pk${i}" class="pk" aria-label="Pick a past name for the ${i?'home':'away'} team"><option value="">Past names</option>${ns.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}
-function setup(){const cpu=modeOf()==='cpu',cs=draft.cs||0,lv=ls.get('bsb.lv')??1,ap=!!ls.get('bsb.app'),lg=H.filter(g=>!!g.cpu===cpu).sort((a,b)=>b.at-a.at)[0],dv=(k,v)=>draft[k]!==undefined?draft[k]:v,tv=i=>dv('t'+i,lg&&lg.mlb?lg.mlb[i]:'');
+function setup(){const M=MT.next('baseball'),mk=M&&M.e+M.m+M.n;if(M&&draft.mk!==mk)Object.assign(draft,{mk,n0:M.names[0],n1:M.names[1],t0:MT.pickOf(H,'mlb',M.names[0]),t1:MT.pickOf(H,'mlb',M.names[1])});const cpu=modeOf()==='cpu',cs=draft.cs||0,lv=ls.get('bsb.lv')??1,ap=!!ls.get('bsb.app'),lg=H.filter(g=>!!g.cpu===cpu).sort((a,b)=>b.at-a.at)[0],dv=(k,v)=>draft[k]!==undefined?draft[k]:v,tv=i=>dv('t'+i,lg&&lg.mlb?lg.mlb[i]:'');
   const me=cpu&&(ls.get('dice.me')||'You'),tm=i=>`<div class="tp">${logo(tv(i))}<select id="t${i}" aria-label="MLB team for the ${i?'home':'away'} side"><option value="">No MLB team</option>${TEAMS.map(t=>`<option value="${t[0]}"${tv(i)===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button class="ghost" data-a="rteam" data-v="${i}">Random</button></div>`,
-    sd=i=>cpu&&i===cs?`<p class="lbl">Computer: ${i?'home (bats last)':'away (bats first)'}</p>${tm(i)}`:`<label for="n${i}">${cpu?'You: ':''}${i?cpu?'home (bats last)':'Home (bats last)':cpu?'away (bats first)':'Away (bats first)'}</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(cpu?draft.me??me:dv('n'+i,lg?lg.names[i]:i?'Home':'Away'))}">${cpu?'':pastSel(i)}</div>${tm(i)}`,C=calls(inn());
-  app.innerHTML=`<section class="setup">${seg('mode',[['two','Two players'],['cpu','vs Computer']],cpu?'cpu':'two')}
+    sd=i=>cpu&&i===cs?`<p class="lbl">Computer: ${i?'home (bats last)':'away (bats first)'}</p>${tm(i)}`:`<label for="n${i}">${cpu?'You: ':''}${i?cpu?'home (bats last)':'Home (bats last)':cpu?'away (bats first)':'Away (bats first)'}</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(cpu?draft.me??me:dv('n'+i,lg?lg.names[i]:i?'Home':'Away'))}"${M?' readonly':''}>${cpu||M?'':pastSel(i)}</div>${tm(i)}`,C=calls(inn());
+  app.innerHTML=`<section class="setup">${MT.banner('baseball')}<div class="nomt">${seg('mode',[['two','Two players'],['cpu','vs Computer']],cpu?'cpu':'two')}</div>
   ${cpu?`<p class="lbl">How good is the computer?</p>${seg('lv',LV.map((l,i)=>[i,l]),lv)}<p class="mut" style="margin:6px 0 0">${LVT[lv]}</p><p class="lbl">Your dice</p>${seg('ap',[[0,'I roll real dice'],[1,'App rolls for me']],ap?1:0)}`:'<p style="margin:14px 0 0">Roll your dice and tap the square. The app moves the runners and keeps score.</p>'}${sd(0)}<div class="row"><button class="ghost" data-a="swap">Swap home and away</button></div>${sd(1)}
   <p class="mut">${cpu?'Games against the computer are saved apart from your regular records.':'Use the same name each game and it builds that name\'s all-time stats on the Records tab.'}</p>
   <p class="lbl">Custom squares (optional: leave blank to choose when one is rolled)</p>${cuRow(draft.cu||['','',''])}
-  <p class="lbl">Innings</p>${seg('inn',[[9,'9 innings'],[5,'5 innings']],inn())}<p class="mut" style="margin:6px 0 0">Each team gets ${C.o} offense calls, ${C.d} defense calls, ${C.ph} pinch hitter${C.ph>1?'s':''}, ${C.rp} relief pitcher${C.rp>1?'s':''} and ${C.er} error call${C.er>1?'s':''}.</p>
+  <div class="nomt"><p class="lbl">Innings</p>${seg('inn',[[9,'9 innings'],[5,'5 innings']],inn())}</div><p class="mut" style="margin:6px 0 0">Each team gets ${C.o} offense calls, ${C.d} defense calls, ${C.ph} pinch hitter${C.ph>1?'s':''}, ${C.rp} relief pitcher${C.rp>1?'s':''} and ${C.er} error call${C.er>1?'s':''}.</p>
   <p class="lbl">Field (just for looks)</p>${fields(pickF(),[tv(0),tv(1)],1)}
   <div class="row"><button class="pri" data-a="start">Play ball</button><button class="ghost" data-a="tab" data-v="rules">How to play</button></div><p class="mut">App version ${APPV}</p></section>`}
 const ICON={game:'<path d="M12 21L3 12L12 3L21 12Z"/><circle cx="12" cy="12" r="1.500"/>',stats:'<path d="M5 20V11M12 20V4M19 20v-6"/>',log:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',rec:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 14v4M8 20h8"/>',rules:'<path d="M12 6c-2-1.5-5-2-8-1.5V18c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5c-3-.5-6 0-8 1.5zM12 6v13"/>'};

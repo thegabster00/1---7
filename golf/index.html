@@ -110,6 +110,7 @@ details{background:var(--panel);border-radius:18px;margin:8px 0;padding:0 16px}s
 <nav id="nav" aria-label="Sections"></nav>
 <div id="ovl"></div>
 <script src="../shared.js"></script>
+<script src="../matches.js"></script>
 <script>
 {
 /* COURSES (sim.js reads this part and the rules straight from this file) */
@@ -342,7 +343,7 @@ const pm=n=>n===0?'E':n>0?'+'+n:'−'+-n;
 const cname=c=>Golf.BI[c[0]].names[c[1]];
 function begin(o){const n=o.names.length,c=o.crs,hs=o.holes===18?[...Array(18).keys()]:o.holes===9?(Math.random()<.5?[0,1,2,3,4,5,6,7,8]:[9,10,11,12,13,14,15,16,17]):(k=>[k,k+1,k+2])(3*Math.floor(Math.random()*6));
   S={v:1,id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),at:Date.now(),names:o.names,crs:c,n:o.holes,hs,hi:0,pars:[],cu:o.cu,board:boardOf(o.cu),cpu:o.cpu||null,cards:o.names.map(()=>[]),wd:[],pl:[],hon:o.names.map((_,i)=>i),turn:0,phase:'aim',has:[o.mu,o.ag],gim:o.gim||0,ps:Array(n).fill(PWR[o.holes]),pw:0,bag:o.bag?o.names.map(x=>{const b=(ls.get('gf.bags')||{})[key(x)];return isBag(b)?b:[...DEFBAG]}):null,bt:0,mu:Array(n).fill(calls(o.mu,o.holes)),ag:Array(n).fill(calls(o.ag,o.holes)),st:o.names.map(ST),log:[],msg:'',score:Array(n).fill(0),po:0,club:0,aim:0,lu:null};
-  setGim(S.gim);S.pars=pars(S);T=null;undo=[];tab='game';teeUp();if(S.bag)S.phase='bag';store()}
+  setGim(S.gim);S.pars=pars(S);T=null;undo=[];tab='game';teeUp();if(S.bag)S.phase='bag';MT.stamp(S,'golf');store()}
 function teeUp(){const h=hole();S.wd[S.hi]=WINDS[Math.floor(Math.random()*WINDS.length)];S.pl=S.names.map((_,t)=>({x:h.cx(0),y:0,l:'T',n:0,done:S.po&&!S.pin.includes(t)?1:0}));S.phase='aim';S.msg='';S.sq=null;turnTo(S.hon.find(t=>!S.pl[t].done))}
 function turnTo(t){S.turn=t;S.aim=0;S.pw=0;S.used={};S.phase='aim';const h=hole(),b=S.pl[t];if(b.l!=='G'&&!isChip(h,b))S.club=closest(h,b)}
 const has=c=>!S.bag||S.bag[S.turn].includes(c); // is this club in the bag
@@ -392,7 +393,7 @@ function advance(){S.sq=null;S.prev=null;const t=nextUp();if(t>=0){turnTo(t);ret
   if(S.hi>=S.n-1){const L=S.po?S.pin:S.names.map((_,i)=>i),v=t=>S.po?S.cards[t][S.hi]:S.score[t],m=Math.min(...L.map(v)),top=L.filter(t=>v(t)===m);if(top.length>1){S.pin=top;S.tie=1}else{S.win=top[0];S.phase='over';save()}}}
 function nextHole(){if(S.hi>=S.n-1&&S.tie){S.po++;S.tie=0;S.hs.push((S.hs[S.hs.length-1]+1)%18)}S.hi++;teeUp()}
 function save(){const g={id:S.id,at:Date.now(),names:S.names,score:S.score,win:S.win,crs:S.crs,n:S.n,hs:S.hs.slice(0,S.n),pars:S.pars.slice(0,S.n),cards:S.cards.map(c=>c.slice(0,S.n)),po:S.po,gim:S.gim||0,st:S.st,cpu:S.cpu,lu:Luck.save(S),log:S.log};H=H.filter(x=>x.id!==g.id);H.push(g);ls.set('gf.history',H)}
-const store=()=>{if(S){S.at=Date.now();ls.set('gf.game',S)}};
+const store=()=>{if(S){S.at=Date.now();ls.set('gf.game',S);MT.sync(S,'golf')}};
 const keepUndo=()=>{undo.push(JSON.stringify(S));if(undo.length>60)undo.shift()};
 
 /* ---------- the computer: easy grabs the nearest club, pro reads the wind, champion plans the whole shot ---------- */
@@ -485,7 +486,7 @@ function grid(ro,ch){const L=ch?v=>chLab(v,ch.l,toPin(hole(),ch)):v=>v;return `<
 function puttBox(f,ro){const pc=(b,q)=>Math.round(100*puttDist(f,b).reduce((a,[g,p])=>a+(q(g)?p:0),0)),inn=b=>`${pc(b,g=>!g)}% in`,run=pc(1,g=>g===PAST),w=(b,n)=>{const g=puttOut(f,b,n);return g===0?'IN':g===PAST?PAST+' ft':'Miss'},row=b=>`<div class="pr">${(b?[2,3,4,5,6,7,8,9,10,11,12]:[1,2,3,4,5,6]).map(n=>{const x=w(b,n);return `<button class="cl${n%2?' z':''}${x==='IN'?' ok':x==='Miss'?'':' bad'}${S.sq&&S.phase==='after'&&S.sq[0]===b&&S.sq[1]===n?' hit':''}" data-a="pn" data-v="${b},${n}"${ro?' disabled':''}><small>${n}</small>${x}</button>`}).join('')}</div>`;
   return `<div class="pt${S.sq&&S.phase==='after'?' dim':''}"><p><b>Safe putt, 1 die</b><span>${PT(f)[2]>6?'too far to go in':inn(0)}, never runs past</span></p>${row(0)}<p><b>Bold putt, 2 dice</b><span>${inn(1)}, ${run}% runs past</span></p>${row(1)}</div>`}
 function play(){if(S.phase==='bag')return bagV();const h=hole(),t=S.turn,b=S.pl[t],cpu=isCpu(t),me=S.phase==='aim'&&!busy&&!cpu,w=wind();
-  if(S.phase==='hole'||S.phase==='over')return `<div class="play hd">${board()}<div class="done">${S.phase==='over'?over():holeSum()}</div><div class="ctl aft" style="--n:${S.phase==='over'?2:1}">${S.phase==='over'?'<button class="pri" data-a="again">Play again</button><button class="lt" data-a="new">New round</button>':`<button class="pri" data-a="nexth">${S.tie?'Go to a playoff hole':`Hole ${S.hs[S.hi+1]+1}`}</button>`}${snB()}</div></div>`;
+  if(S.phase==='hole'||S.phase==='over')return `<div class="play hd">${board()}<div class="done">${S.phase==='over'?over():holeSum()}</div><div class="ctl aft" style="--n:${S.phase==='over'&&!S.mt?2:1}">${S.phase==='over'?S.mt?MT.back(S):'<button class="pri" data-a="again">Play again</button><button class="lt" data-a="new">New round</button>':`<button class="pri" data-a="nexth">${S.tie?'Go to a playoff hole':`Hole ${S.hs[S.hi+1]+1}`}</button>`}${snB()}</div></div>`;
   const p=S.phase==='after'&&S.prev?JSON.parse(S.prev).b:b,green=p.l==='G',chip=isChip(h,p),d=Math.round(toPin(h,p)),mc=missOf(S.club,S.pw),ag=canAgain().filter(i=>!isCpu(i)),mu=canMul()&&!cpu,aft=S.phase==='after'&&!busy;
   const how=green?'':chip?`How many feet from the hole it stops${p.l==='S'?'. Sand is harder':d<=NEARCH?'. Closer is easier':''}`:S.pw?`20 more yards, but misses count ${mc>2?'4 times':mc>1?'double':'in full'}`:mc>1?'Driver: misses count double':mc<1?'Wedge: misses count half':'S short, F far, L left, R right';
   const acts=aft?[ag.length?`<button class="rd" data-a="agn">Hit it again!<small>${ag.length===1?left(S.ag[ag[0]]):'Any rival'}</small></button>`:'',mu?`<button class="lt" data-a="mul">Mulligan<small>${left(S.mu[t])}</small></button>`:'','<button class="pri" data-a="next">Next</button>'].filter(Boolean):[];
@@ -511,11 +512,13 @@ function bagV(){const t=S.bt,B=S.bag[t],n=B.length,go=n===BAG,T=[];for(let a=0;a
 
 /* ---------- setup ---------- */
 const CUO=[['IN','In hole'],['0','Perfect'],['5S','5 short'],['10F','10 far'],['20L','20 left'],['20R','20 right'],['40S','40 short'],['40F','40 far'],['LB','Lucky'],['CH','Chunk']];
-function setup(){const n=D.n===5?1:D.n;return `<h1 class="st">Golf Dice</h1><div class="setup"><span class="lbl" style="margin-top:0">Players</span><div class="seg who">${[1,2,3,4,5].map(i=>`<button data-a="set" data-k="n" data-v="${i}" aria-pressed="${D.n===i}">${i===5?'vs Computer':i}</button>`).join('')}</div>
-  <div class="nms${n===1?' one':''}">${Array.from({length:n},(_,i)=>`<input id="n${i}" maxlength="14" autocomplete="off" list="who" placeholder="${n===1?'Your name':'Player '+(i+1)}" aria-label="Player ${i+1}" value="${esc(D.names[i]||'')}">`).join('')}</div><datalist id="who">${DICE.names().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+let mk0='';
+function setup(){const M=MT.next('golf'),mk=M&&M.e+M.m+M.n;if(M&&mk!==mk0){mk0=mk;D={...D,n:2,names:[...M.names,...D.names.slice(2)],holes:+M.len}}
+  const n=D.n===5?1:D.n;return `<h1 class="st">Golf Dice</h1><div class="setup">${MT.banner('golf')}<span class="lbl" style="margin-top:0">Players</span><div class="seg who nomt">${[1,2,3,4,5].map(i=>`<button data-a="set" data-k="n" data-v="${i}" aria-pressed="${D.n===i}">${i===5?'vs Computer':i}</button>`).join('')}</div>
+  <div class="nms${n===1?' one':''}">${Array.from({length:n},(_,i)=>`<input id="n${i}" maxlength="14" autocomplete="off" list="who" placeholder="${n===1?'Your name':'Player '+(i+1)}" aria-label="Player ${i+1}" value="${esc(D.names[i]||'')}"${M?' readonly':''}>`).join('')}</div><datalist id="who">${DICE.names().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
   ${D.n===5?`<div class="seg" style="margin-top:10px">${LV.map((l,i)=>`<button data-a="set" data-k="lv" data-v="${i}" aria-pressed="${D.lv===i}">${l}</button>`).join('')}</div>`:''}
   <div class="crs"><canvas data-h="${D.crs.join()},0"></canvas><div><b>${esc(cname(D.crs))}</b><span class="mut">${D.crs[0]}</span><div class="row"><button data-a="pick">Change</button><button data-a="rnd">Random</button></div></div></div>
-  <div class="hc"><div><span class="lbl">Holes</span><div class="seg">${[3,9,18].map(i=>`<button data-a="set" data-k="holes" data-v="${i}" aria-pressed="${D.holes===i}">${i}</button>`).join('')}</div></div><div><span class="lbl">Clubs</span><div class="seg">${[[1,'Pick 8'],[0,'All 12']].map(([v,l])=>`<button data-a="set" data-k="bag" data-v="${v}" aria-pressed="${D.bag===v}">${l}</button>`).join('')}</div></div></div>
+  <div class="hc"><div class="nomt"><span class="lbl">Holes</span><div class="seg">${[3,9,18].map(i=>`<button data-a="set" data-k="holes" data-v="${i}" aria-pressed="${D.holes===i}">${i}</button>`).join('')}</div></div><div><span class="lbl">Clubs</span><div class="seg">${[[1,'Pick 8'],[0,'All 12']].map(([v,l])=>`<button data-a="set" data-k="bag" data-v="${v}" aria-pressed="${D.bag===v}">${l}</button>`).join('')}</div></div></div>
   <div class="cus set">${[['mu','Mulligans'],['ag','Re-hits'],['gim','Gimmes']].map(([k,l])=>`<label class="big">${l}<select data-call="${k}">${(k==='gim'?[[0,'Off'],[6,'6 ft'],[8,'8 ft'],[10,'10 ft']]:[[-1,`Usual: ${CALLS[D.holes]}`],[0,'None'],[1,'1'],[2,'2'],[3,'3'],[5,'5'],[10,'10'],[NOLIM,'No limit']]).map(([v,x])=>`<option value="${v}"${D[k]===v?' selected':''}>${x}</option>`).join('')}</select></label>`).join('')}</div>
   <span class="lbl">Your three custom squares</span><div class="cus">${CUSTOM.map((q,i)=>`<label>White ${q[0]+1}, black ${q[1]+1}<select data-cu="${i}">${CUO.map(([v,l])=>`<option value="${v}"${D.cu[i]===v?' selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
   <button class="pri go" data-a="start">Tee off</button></div>`}
@@ -585,7 +588,7 @@ const A={
   rnd(){let c;const B=Object.keys(Golf.BI);do c=[B[Math.random()*B.length|0],Math.random()*3|0];while(c.join()===D.crs.join());D.crs=c;keep()},
   start(){const cpu=D.n===5,n=cpu?1:D.n,N=D.names.slice(0,n).map((x,i)=>x.trim()||(n===1?'You':'Player '+(i+1)));if(cpu)N.push('Computer');if(new Set(N.map(key)).size<N.length){toast('Give each player a different name');return}
     ls.set('gf.setup',D);begin({names:N,crs:D.crs,holes:D.holes,cu:[...D.cu],mu:D.mu,ag:D.ag,gim:D.gim,bag:D.bag,cpu:cpu?{t:1,lv:D.lv}:null});render();scrollTo(0,0)},
-  again(){begin({names:S.names,crs:S.crs,holes:S.n,cu:S.cu,mu:(S.has||[-1])[0],ag:(S.has||[-1,-1])[1],gim:S.gim,bag:S.bag?1:0,cpu:S.cpu});render()},new(){halt();S=null;T=null;ls.set('gf.game',null);undo=[];$('ovl').innerHTML='';tab='game';render();scrollTo(0,0)},
+  again(){begin({names:S.names,crs:S.crs,holes:S.n,cu:S.cu,mu:(S.has||[-1])[0],ag:(S.has||[-1,-1])[1],gim:S.gim,bag:S.bag?1:0,cpu:S.cpu});render()},new(){const was=S;halt();S=null;T=null;ls.set('gf.game',null);undo=[];$('ovl').innerHTML='';tab='game';render();scrollTo(0,0);MT.leave(was)},mt(){MT.go(S)},
   quit(){dlg('<h3>Leave this round?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="pri" data-a="new">Leave it</button><button data-a="close">Keep playing</button></div>')},
   more(b){if(!S||S.phase==='over')return;const k=b.dataset.v;keepUndo();S[k]=S[k].map(n=>n<NOLIM?Math.min(98,n+1):n);store();toast(k==='mu'?'Everyone gets one more mulligan':'Everyone gets one more re-hit')},
   pow(){if(!mine()||!S.ps[S.turn])return;S.pw=S.pw?0:1;store();render()},

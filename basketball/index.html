@@ -189,6 +189,7 @@ body{transition:background .3s}
 <nav id="nav" aria-label="Sections"></nav>
 <div id="ovl"></div>
 <script src="../shared.js"></script>
+<script src="../matches.js"></script>
 <script>
 {
 /* ---------- the board ---------- */
@@ -360,7 +361,7 @@ function act(fn){const lk0=Luck.mark(S);if(!cAct)undo.push(JSON.stringify(S));if
   const won=S.phase==='over'&&was!=='over',f=fx||{t:S.off,at:[19,25],end:'none',say:'',quiet:1};if(won)f.win=S.score[0]>S.score[1]?0:1;else if(S.half&&!half&&!S.ot||S.phase==='ot'&&was!=='ot')f.half=1;
   f.msgs=won?[]:S.phase==='ot'&&was!=='ot'?['OVERTIME!']:S.lc&&!lc0?[`LAST CHANCE ${S.names[S.off].toUpperCase()}`]:news(sc);if(fx||won||f.half||f.msgs.length)play(f);Luck.news(S,lk0,toast)}
 // A finished game is saved once; undoing past the final buzzer takes it back out.
-function syncHist(){if(!S)return;const i=H.findIndex(g=>g.id===S.gid);
+function syncHist(){if(!S)return;MT.sync(S,'basketball');const i=H.findIndex(g=>g.id===S.gid);
   if(S.phase==='over'){const rec=copy({id:S.gid,at:S.at,names:S.names,nba:S.nba,score:S.score,st:S.st,dice:S.dice,lu:Luck.save(S),target:S.target,ot:S.ot,reg:S.reg,t0:S.t0,sv:S.sv,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined,shots:S.shots,court:S.court,win:S.score[0]>S.score[1]?0:1,log:S.log});
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('bd.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('bd.history',H)}}
@@ -652,10 +653,11 @@ const A={
   rteam(b){const i=+b.dataset.v,o=document.getElementById('t'+(1-i)).value,p=TEAMS.filter(t=>t[0]!==o);draft['t'+i]=p[Math.floor(Math.random()*p.length)][0];render()},
   start(){const g=id=>document.getElementById(id).value,cpu=modeOf()==='cpu',cs=draft.cs||0,nmv=i=>cpu&&i===cs?'Computer':g('n'+i).trim();const a=nmv(0)||(cpu?'You':'Away'),b=nmv(1)||(cpu?'You':'Home'),f=+g('first'),n=g('target');
     if(!okT(n)){toast('Type a winning score from 5 to 999');document.getElementById('target').focus();return}ls.set('bd.target',+n);
-    S=fresh([a.slice(0,16),b.slice(0,16)],[g('t0'),g('t1')],+n,f);if(cpu){S.cpu={t:cs,lv:draft.lv!=null?draft.lv:ls.get('bd.lv')??1,app:draft.ap!=null?draft.ap:!!ls.get('bd.app')};ls.set('dice.me',S.names[1-cs])}if(draft.cu)S.cu=draft.cu;{const k=pickC();const P=CK.filter(c=>(c!=='nba'||S.nba[1])&&(c!=='xmas'||new Date().getMonth()===11));S.court=k==='random'?P[Math.floor(Math.random()*P.length)]:okC(k)}undo=[];draft={};moWas=0;log(`${S.names[f]} win the tip-off`,f);save();render();scrollTo(0,0);intro();think()},
+    S=fresh([a.slice(0,16),b.slice(0,16)],[g('t0'),g('t1')],+n,f);if(cpu){S.cpu={t:cs,lv:draft.lv!=null?draft.lv:ls.get('bd.lv')??1,app:draft.ap!=null?draft.ap:!!ls.get('bd.app')};ls.set('dice.me',S.names[1-cs])}if(draft.cu)S.cu=draft.cu;{const k=pickC();const P=CK.filter(c=>(c!=='nba'||S.nba[1])&&(c!=='xmas'||new Date().getMonth()===11));S.court=k==='random'?P[Math.floor(Math.random()*P.length)]:okC(k)}undo=[];draft={};moWas=0;log(`${S.names[f]} win the tip-off`,f);MT.stamp(S,'basketball');save();render();scrollTo(0,0);intro();think()},
   home(){location.href='../'},
   newGame(){if(S&&S.phase==='over')return A.reset();dlg(`<h3>Start a new game?</h3><p>The current score and stats will be cleared.</p><div class="row"><button class="bad" data-a="reset">New game</button><button class="ghost" data-a="close">Keep playing</button></div>`)},
-  reset(){ovl.innerHTML='';S=null;undo=[];ls.set('bd.game',null);tab='game';render()},
+  reset(){const was=S;ovl.innerHTML='';S=null;undo=[];ls.set('bd.game',null);tab='game';render();MT.leave(was)},
+  mt(){MT.go(S)},
   close(){ovl.innerHTML='';think()},
   who(b){who=b.dataset.v||null;render();if(who)scrollTo({top:0,behavior:'smooth'})},
   game(b){showGame(b.dataset.v)},
@@ -775,7 +777,7 @@ function panel2(){const o=S.off,d=1-o,ph=S.phase,lg=S.log[S.log.length-1],last=l
   if(ph==='to')return `<div class="prompt"><p class="big">${nm(o)} ${S.d2?'had it stolen':'rolled a TO'}</p><p>${S.d2?`Spend a timeout to erase it and roll again, or ${nm(d)} score 2 and ${nm(o)} get the ball back.`:`Spend a timeout to erase it and roll again, or turn it over and give ${nm(d)} a fast break (a layup or a three).`}</p><div class="row"><button class="pri" data-a="timeout">Use timeout (${S.to[o]} left)</button><button class="bad" data-a="noTO">${S.d2?`${nm(d)} score 2`:'Turnover'}</button></div></div>`;
   if(ph==='board'){const b=S.bd,t=b.erase?`<button class="ghost" data-a="timeout">${nm(o)} timeout: erase the miss (${S.to[o]} left)</button>`:'';
     return `<div class="prompt"><p class="big">${'Miss'}: battle for the rebound</p><p><b>${nm(d)}</b> roll 2 dice and keep the higher one. <b>${nm(o)}</b> roll 1. High roll gets the ball, and a tie is a reroll.</p><div class="row"><button class="pri" data-a="oreb">${nm(o)} rebound</button><button class="pri" data-a="dreb">${nm(d)} rebound</button></div>${S.ch[d]>0?`<div class="row"><button class="org" data-a="box">${nm(d)}: box out, take the rebound (${S.ch[d]} left)</button></div>`:''}${t?`<div class="row">${t}</div>`:''}</div>`}
-  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p><div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button><button data-a="newGame">New game</button></div></div>`}
+  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p>${S.mt?`<div class="row">${MT.back(S)}</div>`:''}<div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button>${S.mt?'':'<button data-a="newGame">New game</button>'}</div></div>`}
   return ''}
 const pct=(a,b)=>b?Math.round(100*a/b)+'%':'–',pg=(a,n)=>n?(a/n).toFixed(1):'–',ma=(a,b)=>`${a}/${b}`;
 const fgm=s=>s.Lm+s.Mm+s.Tm,fga=s=>s.La+s.Ma+s.Ta;
@@ -890,9 +892,9 @@ function restore(f){const r=new FileReader();r.onload=()=>{try{let d=JSON.parse(
 // S.cpu = {t: its side, lv: 0 rookie / 1 pro / 2 all-star, app: the app rolls the player's dice too}. Its dice are as fair as anyone's:
 // only its decisions change with the level. It plays through the same rules functions as a person's taps.
 const LV=['Rookie','Pro','All-Star'],LVT=['Makes plenty of mistakes. Good for learning the game.','Plays solid basketball with the odd bad call.','Knows the odds on every square and saves its calls for when they count.'];
-const modeOf=()=>ls.get('bd.mode')==='cpu'?'cpu':'two';
+const modeOf=()=>!MT.next('basketball')&&ls.get('bd.mode')==='cpu'?'cpu':'two';
 const seg=(a,o,v)=>`<div class="seg">${o.map(([k,l])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${String(k)===String(v)}">${l}</button>`).join('')}</div>`;
-const FREE=['tab','newGame','reset','close','mute','crt','court','cus','cu'];
+const FREE=['mt','tab','newGame','reset','close','mute','crt','court','cus','cu'];
 const SPD=1; // 1 = normal pace
 let cAct=false,crun=false,ct=null,memo={};
 function d6(){const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>=252);return a[0]%6+1}
@@ -981,13 +983,13 @@ function reb(mine){const o=S.off,d=1-o,u=1-S.cpu.t,app=S.cpu.app,off=cpuBusy()?'
 /* ---------- setup and page ---------- */
 function pastSel(i){const m={};for(const g of H.slice().sort((a,b)=>a.at-b.at))g.names.forEach((n,t)=>{if(!g.cpu||g.cpu.t!==t)m[key(n)]=n});for(const n of DICE.names())m[key(n)]=m[key(n)]||n;const ns=Object.values(m).sort((a,b)=>a.localeCompare(b));
   return ns.length?`<select id="pk${i}" class="pk" aria-label="Pick a past name for the ${i?'home':'away'} team"><option value="">Past names</option>${ns.map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}
-function setup(){const cpu=modeOf()==='cpu',cs=draft.cs||0,lv=draft.lv!=null?draft.lv:ls.get('bd.lv')??1,ap=draft.ap!=null?draft.ap:!!ls.get('bd.app'),lg=H.filter(g=>!!g.cpu===cpu).sort((a,b)=>b.at-a.at)[0],dv=(k,v)=>draft[k]!==undefined?draft[k]:v;
-  const me=cpu&&(ls.get('dice.me')||'You'),side=i=>cpu&&i===cs?`<p class="lbl">Computer: ${i?'home (right side)':'away (left side)'}</p>${tm(i)}`:`<label for="n${i}">${cpu?'You: ':''}${i?cpu?'home (right side)':'Home (right side)':cpu?'away (left side)':'Away (left side)'}</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(cpu?draft.me??me:dv('n'+i,lg?lg.names[i]:i?'Home':'Away'))}">${cpu?'':pastSel(i)}</div>${tm(i)}`,tm=i=>`<div class="tp">${logo(dv('t'+i,lg&&lg.nba?lg.nba[i]:''))}<select id="t${i}" aria-label="NBA team for the ${i?'home':'away'} side"><option value="">No NBA team</option>${TEAMS.map(t=>`<option value="${t[0]}"${dv('t'+i,lg&&lg.nba?lg.nba[i]:'')===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button class="ghost" data-a="rteam" data-v="${i}">Random</button></div>`;
-  app.innerHTML=`<section class="setup">${seg('mode',[['two','Two players'],['cpu','vs Computer']],cpu?'cpu':'two')}
+function setup(){const M=MT.next('basketball'),mk=M&&M.e+M.m+M.n;if(M&&draft.mk!==mk)Object.assign(draft,{mk,target:M&&M.len,n0:M.names[0],n1:M.names[1],t0:MT.pickOf(H,'nba',M.names[0]),t1:MT.pickOf(H,'nba',M.names[1])});const cpu=modeOf()==='cpu',cs=draft.cs||0,lv=draft.lv!=null?draft.lv:ls.get('bd.lv')??1,ap=draft.ap!=null?draft.ap:!!ls.get('bd.app'),lg=H.filter(g=>!!g.cpu===cpu).sort((a,b)=>b.at-a.at)[0],dv=(k,v)=>draft[k]!==undefined?draft[k]:v;
+  const me=cpu&&(ls.get('dice.me')||'You'),side=i=>cpu&&i===cs?`<p class="lbl">Computer: ${i?'home (right side)':'away (left side)'}</p>${tm(i)}`:`<label for="n${i}">${cpu?'You: ':''}${i?cpu?'home (right side)':'Home (right side)':cpu?'away (left side)':'Away (left side)'}</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(cpu?draft.me??me:dv('n'+i,lg?lg.names[i]:i?'Home':'Away'))}"${M?' readonly':''}>${cpu||M?'':pastSel(i)}</div>${tm(i)}`,tm=i=>`<div class="tp">${logo(dv('t'+i,lg&&lg.nba?lg.nba[i]:''))}<select id="t${i}" aria-label="NBA team for the ${i?'home':'away'} side"><option value="">No NBA team</option>${TEAMS.map(t=>`<option value="${t[0]}"${dv('t'+i,lg&&lg.nba?lg.nba[i]:'')===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button class="ghost" data-a="rteam" data-v="${i}">Random</button></div>`;
+  app.innerHTML=`<section class="setup">${MT.banner('basketball')}<div class="nomt">${seg('mode',[['two','Two players'],['cpu','vs Computer']],cpu?'cpu':'two')}</div>
   ${cpu?`<p class="lbl">How good is the computer?</p>${seg('lv',LV.map((l,i)=>[i,l]),lv)}<p class="mut" style="margin:6px 0 0">${LVT[lv]}</p><p class="lbl">Your dice</p>${seg('ap',[[0,'I roll real dice'],[1,'App rolls for me']],ap?1:0)}`:'<p>Roll your dice and tap the square. The app keeps score, rebounds, fouls, fast breaks and stats.</p>'}${side(0)}<div class="row"><button class="ghost" data-a="swap">Swap home and away</button></div>${side(1)}
   <label for="first">Tip-off: each team rolls a die. Who won?</label><select id="first"><option value="0">Away team</option><option value="1"${dv('first','0')==='1'?' selected':''}>Home team</option></select>
   <p class="mut">${cpu?'Games against the computer are saved apart from your regular records.':'Use the same name each game and it builds that name\'s all-time stats on the Records tab.'}</p>
-  <label for="target">Winning score: first to</label><input id="target" type="number" inputmode="numeric" min="5" max="999" value="${esc(dv('target',ls.get('bd.target')||50))}"><p class="mut" id="th" style="margin:6px 0 0">${lenHint(dv('target',ls.get('bd.target')||50))}</p>
+  <div class="nomt"><label for="target">Winning score: first to</label><input id="target" type="number" inputmode="numeric" min="5" max="999" value="${esc(dv('target',ls.get('bd.target')||50))}"><p class="mut" id="th" style="margin:6px 0 0">${lenHint(dv('target',ls.get('bd.target')||50))}</p></div>
   <p class="lbl">Custom squares (optional: leave blank to choose when one is rolled)</p>${cuRow(draft.cu||['','',''])}
   <p class="lbl">Court (just for looks)</p>${courts(pickC(),[dv('t0',lg&&lg.nba?lg.nba[0]:''),dv('t1',lg&&lg.nba?lg.nba[1]:'')],1)}
   <div class="row"><button class="pri" data-a="start">Tip off</button><button class="ghost" data-a="tab" data-v="rules">How to play</button></div><p class="mut">App version ${APPV}</p></section>`}

@@ -17,6 +17,8 @@ Unfinished games don't move. Football's hours, season and custom squares aren't 
 - `index.html`: the home screen (Games, Records, Settings)
 - `shared.js`: the shared sound switch and player names
 - `football/`, `basketball/`, `baseball/`, `boxing/`, `golf/`: each game, with its own rules, look and sounds
+- `tournament/`: brackets and best-of series for every sport
+- `matches.js`: what the tournament page and every sport share: the bracket, the room codes and handing results over from a finished game
 - `football/online.html`: online football, made from `football/index.html` by running `python3 online/build.py` inside `football/`
 - `boxing/sim.js`: plays thousands of fights with the rules in `boxing/index.html` and prints the odds. Run `node boxing/sim.js 500 6` after changing the rules
 - `golf/sim.js`: plays rounds with the courses and rules in `golf/index.html`, from careless to very careful. Run `node golf/sim.js 1` after changing the board, clubs or courses
@@ -27,9 +29,15 @@ Unfinished games don't move. Football's hours, season and custom squares aren't 
 
 Each sport keeps its own records on the device: `fd.` football, `bd.` basketball, `bsb.` baseball, `bx.` boxing, `gf.` golf. Shared settings use `dice.`.
 
+## Tournaments and series
+
+A tournament or series is kept on each device under `dice.events`. With a room code, devices pass changes to each other over a live channel in the same Supabase project online football uses. There is no table to set up and the server keeps no copy, so one device that has the tournament must be open for another to join. Every change is a small stamped entry and the newest wins, so a device that was offline catches up when it reconnects.
+
+A match is played in the normal game: the bracket opens it with `?match=CODE.round-match`, the setup screen locks the names and length, and the result goes back by itself. Undoing the end of a game takes the result back out.
+
 ## Adding a sport
 
-Put it in its own folder, then add a line to `SPORTS` in `index.html`, its prefix to `PRE` in `shared.js`, and its files to `sw.js`.
+Put it in its own folder, then add a line to `SPORTS` in `index.html`, its prefix to `PRE` in `shared.js`, its game lengths to `LEN` in `matches.js` with the `MT.` calls the other sports make, and its files to `sw.js`.
 
 ## Credits
 

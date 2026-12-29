@@ -433,7 +433,7 @@ function recap(n){const seen=(S.seen||{})[MY()]||0,from=Math.max(0,S.log.length-
   return `<ul class="log">${rows.map(e=>`<li class="${e.k}"><span>${e.team==null?'':nm(e.team)}</span><span>${esc(e.t)}</span></li>`).join('')}</ul>`}
 function gameV(){const me=mySide(),o=S.off;
   const top=`<section class="sb">${team(0)}<div class="mid">${S.m?modeMid():''}<small>${S.ot?'Overtime '+S.ot:WX[S.wx||'clear']}</small></div>${team(1)}</section>`+momV();
-  if(gtab==='box')return top+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl);
+  if(gtab==='box')return top+Luck.game(S.names,S.lu)+'<h3>Box score</h3>'+stats()+diceSec(S.dice,S.names,S.nfl);
   if(gtab==='log')return top+'<h3>Play by play</h3>'+logv();
   let h=top+field()+lastRollV();
   if(rolling)h+=myPanel(); // the dice tray comes first, even on the last play

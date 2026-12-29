@@ -109,6 +109,7 @@ details{border-top:1px solid var(--ink)}summary{cursor:pointer;font-weight:700;f
 <nav id="nav" aria-label="Sections"></nav>
 <div id="ovl"></div>
 <script src="../shared.js"></script>
+<script src="../matches.js"></script>
 <script>
 {
 /* ---------- the board ---------- */
@@ -230,11 +231,11 @@ const nm=t=>ringName(S,t),who=()=>(S.turn+S.rd+1)%2,cpuIs=t=>!!S.cpu&&S.cpu.t===
 const say=(t,k)=>S.log.push({t,k:k||'',r:S.rd});
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
 const keepUndo=()=>{undo.push(JSON.stringify(S));if(undo.length>200)undo.shift()};
-function store(){S.score=S.phase==='over'&&S.how!=='DEC'?[+(S.win===0),+(S.win===1)]:cards();syncHist();ls.set('bx.game',S)}
+function store(){S.score=S.phase==='over'&&S.how!=='DEC'?[+(S.win===0),+(S.win===1)]:cards();syncHist();ls.set('bx.game',S);MT.sync(S,'boxing')}
 function syncHist(){const i=H.findIndex(g=>g.id===S.gid);if(S.phase==='over'){const r=copy({id:S.gid,at:S.at,names:S.names,score:S.score,win:S.win,how:S.how,rd:S.rd,n:S.n,cards:S.cards,box:S.box,st:S.st,log:S.log,cpu:S.cpu?{t:S.cpu.t,lv:S.cpu.lv}:undefined});if(i<0)H.push(r);else H[i]=r;ls.set('bx.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('bx.history',H)}}
 function start(o){undo=[];run++;busy=false;S={sv:2,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),names:o.names,box:o.box,n:o.n,app:o.app,cpu:o.cpu,rd:1,turn:0,F:[FTR(),FTR()],cards:[],score:[0,0],st:[ST(),ST()],log:[],phase:'aim',two:false,blk:false,set:false,cnt:0,down:-1,cnr:0,win:-1,how:''};
-  say('Round 1','k');ls.set('bx.game',S);tab='game';snd('bell');render()}
+  say('Round 1','k');MT.stamp(S,'boxing');ls.set('bx.game',S);tab='game';snd('bell');render()}
 
 /* ---------- the fight, step by step ---------- */
 function stop(w,how){S.phase='over';S.win=w;S.how=how;say(`${nm(w)} wins ${HOW[how]}`,'k')}
@@ -343,19 +344,22 @@ function controls(){const a=who(),d=1-a,f=S.F[a],q=S.F[d],N=t=>esc(nm(t)),blk=ca
   if(S.phase==='count'){const n=upNeed(S.F[S.down]),t=S.app?'':[1,2,3,4,5,6].map(k=>`<button data-a="d" data-v="${k}" class="${k>=n?'pri':''}">${k}</button>`).join('');
     return `<p><b>${N(S.down)} is down!</b> Roll ${n} or higher to get up. ${3-S.cnt} ${S.cnt===2?'try':'tries'} left.</p>${S.app?(cpuIs(S.down)?'':'<div class="btns big"><button class="red" data-a="roll">Roll to get up</button></div>'):`<div class="btns">${t}</div>`}${small(S.app?'':'<button data-a="roll">Roll for me</button>')}`}
   if(S.phase==='corner'){if(cpuIs(S.cnr))return `<p><b>${N(S.cnr)}</b>’s corner is working…</p>${small()}`;const g=S.F[S.cnr];return `<p><b>${N(S.cnr)}’s corner:</b> pick one to fix. It gets 2 back.</p><div class="btns big">${PARTS.map(p=>`<button data-a="heal" data-v="${p}" class="${lvl(g,p)>1?'red':''}" ${g.hp[p]<MAX[p]?'':'disabled'}>${PN[p][0].toUpperCase()+PN[p].slice(1)}<small>${g.hp[p]} of ${MAX[p]}</small></button>`).join('')}</div>${small()}`}
-  return `<p><b>${N(S.win)} wins</b> ${HOW[S.how]}${S.how==='DEC'?'':`, round ${S.rd}`}</p><div class="btns big"><button class="red" data-a="again">Rematch</button><button data-a="tab" data-v="stats">Stats</button></div>${small('<button data-a="new">New fight</button>')}`}
+  return `<p><b>${N(S.win)} wins</b> ${HOW[S.how]}${S.how==='DEC'?'':`, round ${S.rd}`}</p><div class="btns big">${S.mt?MT.back(S,'red'):'<button class="red" data-a="again">Rematch</button>'}<button data-a="tab" data-v="stats">Stats</button></div>${small(S.mt?'':'<button data-a="new">New fight</button>')}`}
 const fight=()=>`<div class="play"><div class="hud">${hudV()}</div><div class="ring">${ring()}<div class="cap" aria-live="polite">${esc(lastWords())}</div></div>${grid()}<section class="ctl" aria-label="Your move">${controls()}</section></div>`;
 
 /* ---------- setup ---------- */
-function setup(){const cpu=D.mode==='cpu',ap=D.app==null?cpu:D.app,seg=(k,o,v)=>`<div class="seg">${o.map(([x,t])=>`<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${String(x)===String(v)}">${t}</button>`).join('')}</div>`,z={h:0,b:0,a:0};
-  const inp=(i,l,ph)=>`<div><label class="lbl" for="n${i}">${l}</label><input id="n${i}" maxlength="12" autocomplete="off" list="past" value="${esc(D.names[i])}" placeholder="${ph}"></div>`,pk=i=>{const b=BX[D.box[i]];return `<div><span class="lbl" style="margin-top:0">${cpu?i?'Computer':'You':i?'Red gloves':'Black gloves'}</span><button class="pk" data-a="pick" data-v="${i}"><b>${b?esc(b.full):'Random boxer'}</b><small>Change</small></button></div>`};
+let mk0='';
+function setup(){const M=MT.next('boxing'),mk=M&&M.e+M.m+M.n;if(M&&mk!==mk0){mk0=mk;const bx=M.names.map((n,i)=>MT.pickOf(H,'box',n)||D.box[i]);D={...D,mode:'two',names:M.names.slice(),n:+M.len,box:bx[0]===bx[1]?D.box:bx}}
+  const cpu=D.mode==='cpu',ap=D.app==null?cpu:D.app,seg=(k,o,v)=>`<div class="seg">${o.map(([x,t])=>`<button data-a="set" data-k="${k}" data-v="${x}" aria-pressed="${String(x)===String(v)}">${t}</button>`).join('')}</div>`,z={h:0,b:0,a:0};
+  const inp=(i,l,ph)=>`<div><label class="lbl" for="n${i}">${l}</label><input id="n${i}" maxlength="12" autocomplete="off" list="past" value="${esc(D.names[i])}" placeholder="${ph}"${M?' readonly':''}></div>`,pk=i=>{const b=BX[D.box[i]];return `<div><span class="lbl" style="margin-top:0">${cpu?i?'Computer':'You':i?'Red gloves':'Black gloves'}</span><button class="pk" data-a="pick" data-v="${i}"><b>${b?esc(b.full):'Random boxer'}</b><small>Change</small></button></div>`};
   return `<h1>Boxing Dice</h1><svg class="poster" viewBox="0 0 390 212" aria-hidden="true"><defs>${HATCH}</defs><path d="M0 196H390V212H0Z" fill="${INK}"/>${[0,1].map(i=>{const k=lookOf(D.box[i],i),q=k.h||1;return `<g class="tap" data-a="pick" data-v="${i}" transform="translate(${i?288:102} 200) scale(${i?-q*.92:q*.92} ${q*.92})">${boxer(POSE.guard,k,z)}</g>`}).join('')}<text x="195" y="120" text-anchor="middle" font-size="44" font-weight="900" fill="#fff" style="font-stretch:75%">VS</text></svg>
-  <div style="margin-top:14px">${seg('mode',[['two','Two players'],['cpu','vs Computer']],D.mode)}</div>
+  ${M?`<div style="margin-top:14px">${MT.banner('boxing')}</div>`:MT.banner('boxing')}
+  <div class="nomt" style="margin-top:14px">${seg('mode',[['two','Two players'],['cpu','vs Computer']],D.mode)}</div>
   <div class="vs" style="margin-top:14px">${pk(0)}${pk(1)}</div>
   <div class="vs">${inp(0,cpu?'Your name':'Player 1',cpu?'You':'Player 1')}${cpu?'':inp(1,'Player 2','Player 2')}</div>
   <datalist id="past">${[...new Map([...H.flatMap(g=>g.names.filter((_,t)=>!g.cpu||g.cpu.t!==t)),...(window.DICE&&DICE.names?DICE.names():[])].map(n=>[key(n),n])).values()].slice(0,30).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   ${cpu?`<span class="lbl">Skill</span>${seg('lv',LV.map((x,i)=>[i,x]),D.lv)}`:''}
-  <span class="lbl">Rounds</span>${seg('n',[[3,'3'],[6,'6'],[10,'10']],D.n)}
+  <div class="nomt"><span class="lbl">Rounds</span>${seg('n',[[3,'3'],[6,'6'],[10,'10']],D.n)}</div>
   <span class="lbl">Dice</span>${seg('app',[[false,'Our own'],[true,'App rolls']],ap)}
   <button class="red go" data-a="start">Fight</button>`}
 
@@ -427,7 +431,7 @@ const A={
   start(){const cpu=D.mode==='cpu',n=D.names.map(x=>x.trim());ls.set('bx.setup',D);const N=cpu?[n[0]||'You','Computer']:[n[0]||'Player 1',n[1]||'Player 2'];if(key(N[0])===key(N[1])){toast('Give each player a different name');return}
     const pool=BOXERS.map(b=>b.id).filter(b=>!D.box.includes(b)),draw=()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
     start({names:N,box:D.box.map(b=>b==='random'?draw():b),n:D.n,app:D.app==null?cpu:D.app,cpu:cpu?{t:1,lv:D.lv}:null});scrollTo(0,0)},
-  again(){start(S)},new(){S=null;ls.set('bx.game',null);undo=[];run++;busy=false;ovl.innerHTML='';tab='game';render()},
+  again(){start(S)},new(){const was=S;S=null;ls.set('bx.game',null);undo=[];run++;busy=false;ovl.innerHTML='';tab='game';render();MT.leave(was)},mt(){MT.go(S)},
   quit(){dlg('<h3>Leave this fight?</h3><p>It won’t be saved to your records.</p><div class="row"><button class="red" data-a="new">Leave it</button><button data-a="close">Keep fighting</button></div>')},
   pick(b){picker(+b.dataset.v)},box(b){const[i,id]=b.dataset.v.split(',');D.box[i]=id;ovl.innerHTML='';keep()},
   two(b){if(!mine())return;S.two=b.dataset.v==='1';ls.set('bx.game',S);render()},blk(){if(!mine())return;S.blk=!S.blk;ls.set('bx.game',S);render()},

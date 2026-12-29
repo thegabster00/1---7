@@ -2,8 +2,8 @@
 // the stored copy is used only offline. When sounds, icons or fonts change, raise the number in V.
 // The separate Football (fd-), Basketball (bd-) and Baseball (bsb-) apps share this address, so only ever
 // delete this app's own caches (dice-...).
-const V = 'dice-v8';
-const SHELL = ['./', './shared.js', './manifest.webmanifest', './fonts/archivo.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+const V = 'dice-v9';
+const SHELL = ['./', './shared.js', './matches.js', './tournament/', './manifest.webmanifest', './fonts/archivo.woff2', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './football/', './football/online.html', './football/icon-192.png', ...['whistle', 'kick', 'hit', 'dice', 'coin', 'horn', 'doink', 'drums'].map(x => `./football/sounds/${x}.mp3`),
   './basketball/', ...['cash', 'swish', 'rim', 'cheer'].map(x => `./basketball/${x}.mp3`),
   './baseball/', ...['bat', 'glove', 'ump', 'smash', 'ding', 'organ', 'homer', 'cheer', 'groan', 'dice', 'chant', 'charge', 'claps', 'tell', 'stretch', 'bugle'].map(x => `./baseball/sounds/${x}.mp3`),
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url), mine = url.origin === location.origin;
-  if (mine && (req.mode === 'navigate' || /(\/|\.html|\/shared\.js)$/.test(url.pathname))) {
+  if (mine && (req.mode === 'navigate' || /(\/|\.html|\/shared\.js|\/matches\.js)$/.test(url.pathname))) {
     const at = url.origin + url.pathname.replace(/index\.html$/, '');
     const net = fetch(url.origin + url.pathname, { cache: 'no-store', credentials: 'same-origin' });
     e.respondWith(net.then(r => { if (r.ok) { const c = r.clone(); e.waitUntil(store().then(x => x.put(at, c))); } return r; })

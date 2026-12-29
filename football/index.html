@@ -253,6 +253,7 @@ body.lhome nav .dsw{color:var(--yel)}
 <div id="wxbg" aria-hidden="true"></div><div id="wxfix" aria-hidden="true"></div>
 <div id="ovl"></div>
 <script src="../shared.js"></script>
+<script src="../matches.js"></script>
 <script>
 {
 // The printed Stats Chart: rows are the white die, columns the green total. '' = a custom square.
@@ -445,7 +446,7 @@ function startGame(names,nfl,f,w,N,mode,drives,season){snd('drums');
   for(const i of [0,1])if(S.nfl[i]==='random'){const opts=TEAMS.map(t=>t[0]).filter(a=>a!==S.nfl[1-i]);S.nfl[i]=opts[Math.floor(Math.random()*opts.length)]}S.wx=w==='random'?wxRand():w;draft={};
   if(season){S.season=season;log(`${season.label}: ${S.names[0]} at ${S.names[1]}`,null)}
   if(mode!=='game'){log(`${MODES[mode]} · ${S.names[f]} go first · weather: ${WX[S.wx]}`,f);modeStart(mode,f,drives)}
-  else log(`${S.names[f]} ${season?'win the coin toss and receive':'won the opening roll and receive'} · weather: ${WX[S.wx]}`,f);tab='game';save();render()}
+  else log(`${S.names[f]} ${season?'win the coin toss and receive':'won the opening roll and receive'} · weather: ${WX[S.wx]}`,f);if(!season)MT.stamp(S,'football');tab='game';save();render()}
 
 /* ---------- season mode (this device) ----------
    SEA = {id,name,teams:[{n,nfl}],N,po:0|2|4,games:[{a,h,wk,score,gid}],playoff:[{a,h,label,score,gid}],champ} — a = away, h = home (team indexes). */
@@ -500,7 +501,7 @@ function seasonV(){
   ${done.length?`<h3>Results</h3><ul class="sgl">${done.map(g=>gm(g,'g')).join('')}</ul>`:''}</section>`}
 
 function syncHist(){if(!S||!S.gid)return;const i=H.findIndex(g=>g.id===S.gid);
-  if(S.phase==='over'&&!S.ach)S.ach=[earn(0),earn(1)];seaResult();
+  if(S.phase==='over'&&!S.ach)S.ach=[earn(0),earn(1)];seaResult();MT.sync(S,'football');
   if(S.phase==='over'){const w=S.score[0]>S.score[1]?0:1,rec={id:S.gid,at:S.at,names:S.names.slice(),nfl:S.nfl||null,dice:S.dice?JSON.parse(JSON.stringify(S.dice)):null,lu:Luck.save(S),wx:S.wx||null,score:S.score.slice(),st:JSON.parse(JSON.stringify(S.st)),poss:S.poss.slice(),N:S.N,ot:S.ot,win:w,log:S.log.slice(),mode:S.m?S.m.mode:'game',ach:S.ach||null};
     if(i<0){H.push(rec);toast('Game saved to your records')}else H[i]=rec;ls.set('fd.history',H)}
   else if(i>=0){H.splice(i,1);ls.set('fd.history',H)}}
@@ -858,7 +859,8 @@ const A={
     try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/json'}));a.download=`football-dice-records-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(a);a.click();a.remove();toast('Backup saved')}
     catch(e){navigator.clipboard?.writeText(s).then(()=>toast('Backup copied to the clipboard'),()=>toast('Could not save a backup here'))}},
   newGame(){ovl.innerHTML=`<div class="ov"><div class="mod"><h3>Start a new game?</h3><p>The current score and stats will be cleared. Your Stats Chart stays saved.</p><div class="row"><button class="bad" data-a="reset">New game</button><button class="ghost" data-a="close">Keep playing</button></div></div></div>`},
-  reset(){ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render()},
+  reset(){const was=S;ovl.innerHTML='';S=null;undo=[];ls.set('fd.game',null);tab='game';render();MT.leave(was)},
+  mt(){MT.go(S)},
   close(){ovl.innerHTML=''},
   mute(){ls.set('dice.mute',!muted());if(!muted()){wake();setTimeout(()=>snd('first'),120)}render();toast(muted()?'Sound effects off':'Sound effects on')},
   n(v){setupN=v;render()},
@@ -1052,7 +1054,7 @@ function panel(){
   if(ph==='holdrr')return `<div class="prompt"><p class="big">The reroll: ${words(S.hold.v)}</p><p>${nm(d)} decide.</p><div class="row"><button class="pri" data-a="holdNew">Take the reroll</button><button data-a="holdOk">Enforce holding (−${Math.min(10,Math.floor(S.pos/2))})</button></div></div>`;
   if(ph==='fum'){const holder=S.fctx==='ret'?1-o:o;return `<div class="prompt"><p class="big">Fumble by ${nm(holder)}!</p><p>Each team rolls a die. High roll recovers; reroll ties.</p><div class="row"><button class="pri" data-a="fumO">${nm(holder)} recover</button><button class="bad" data-a="fumD">${nm(1-holder)} recover</button></div></div>`}
   if(ph==='otstart')return `<div class="prompt"><p class="big">Tied! Overtime ${S.ot}</p><p>Each team gets 1 timeout, 1 blitz and 1 audible, and one possession. Roll a die each: who won?</p><div class="row"><button class="pri" data-a="ot" data-v="0">${nm(0)}</button><button class="pri" data-a="ot" data-v="1">${nm(1)}</button></div></div>`;
-  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p>${achEarned()}${S.season?`<div class="row"><button class="pri" data-a="toSeason">Back to ${esc(S.season.label.split(' · ')[0])}</button></div>`:''}<div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button><button data-a="newGame">New game</button></div></div>`}
+  if(ph==='over'){const w=S.score[0]>S.score[1]?0:1;return `<div class="prompt"><p class="big">Final: ${nm(w)} win ${S.score[w]}–${S.score[1-w]}</p>${achEarned()}${S.season?`<div class="row"><button class="pri" data-a="toSeason">Back to ${esc(S.season.label.split(' · ')[0])}</button></div>`:''}${S.mt?`<div class="row">${MT.back(S)}</div>`:''}<div class="row"><button class="pri" data-a="tab" data-v="stats">See the box score</button><button data-a="tab" data-v="rec">Records</button>${S.mt?'':'<button data-a="newGame">New game</button>'}</div></div>`}
   return ''}
 function achEarned(){if(!S.ach||!(S.ach[0].length||S.ach[1].length))return '';
   return `<div class="achs">${[0,1].filter(t=>S.ach[t].length).map(t=>{const before=achCount(S.names[t],S.gid);return `<div><h3>${nm(t)} earned</h3><div class="bdgs">${S.ach[t].map(id=>badge(id,1,!before[id])).join('')}</div></div>`}).join('')}</div>`}
@@ -1194,20 +1196,21 @@ function pastSel(i){const m={};for(const g of H.slice().sort((a,b)=>b.at-a.at))f
   if(!ns.length)return '';
   return `<select id="pk${i}" class="pk" aria-label="Pick a past name for the ${i?'second':'first'} team"><option value="">Past names</option>${ns.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>`}
 function setup(){
+  const M=MT.next('football'),mk=M&&M.e+M.m+M.n;if(M&&draft.mk!==mk)Object.assign(draft,{mk,n0:M.names[0],n1:M.names[1],t0:MT.pickOf(H,'nfl',M.names[0]),t1:MT.pickOf(H,'nfl',M.names[1])});if(M){setupM={g:'game',d:'drill',s:'shoot'}[M.len[0]];setupD=1;if(setupM==='game')setupN=+M.len.slice(1)}
   const lg=H.slice().sort((a,b)=>b.at-a.at)[0],last=lg?lg.names:['Visitor','Home'],lt=lg&&lg.nfl?lg.nfl:['',''];
   const dv=(id,v)=>draft[id]!==undefined?draft[id]:v;
   const pick=(i)=>`<div class="tp"><select id="t${i}" aria-label="NFL team for ${i?'second':'first'} team"><option value="">No NFL team</option><option value="random"${dv('t'+i,lt[i])==='random'?' selected':''}>Surprise me (picked at kickoff)</option>${TEAMS.slice().sort((x,y)=>x[2].localeCompare(y[2])).map(t=>`<option value="${t[0]}"${dv('t'+i,lt[i])===t[0]?' selected':''}>${t[2]}</option>`).join('')}</select><button type="button" class="ghost" data-a="rteam" data-v="${i}">Random</button></div>`; // the logo shows in the team card's header
   const team=i=>`<div class="tcard"><div class="thead"><span id="lp${i}">${logo(dv('t'+i,lt[i]),'big')}</span><b>${i?'Home':'Away'}</b><small>${i?'right side':'left side'}</small></div>
-    <label for="n${i}">Name</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(dv('n'+i,last[i]))}">${pastSel(i)}</div>
+    <label for="n${i}">Name</label><div class="nm-row"><input id="n${i}" maxlength="16" autocomplete="off" value="${esc(dv('n'+i,last[i]))}"${M?' readonly':''}>${M?'':pastSel(i)}</div>
     <label for="t${i}">NFL team</label>${pick(i)}</div>`;
   const fr=dv('first','0');
-  app.innerHTML=`<section class="setup home"><button class="sndb" data-a="mute" aria-pressed="${!muted()}" aria-label="Sound effects ${muted()?'off':'on'}">${NIC(muted()?'mute':'sound')}<span>${muted()?'Sound off':'Sound on'}</span></button><p class="lede">Roll your dice and tap the square. Downs, field position, scoring and stats are worked out for you.</p>
+  app.innerHTML=`<section class="setup home"><button class="sndb" data-a="mute" aria-pressed="${!muted()}" aria-label="Sound effects ${muted()?'off':'on'}">${NIC(muted()?'mute':'sound')}<span>${muted()?'Sound off':'Sound on'}</span></button><p class="lede">Roll your dice and tap the square. Downs, field position, scoring and stats are worked out for you.</p>${MT.banner('football')}
   <div class="teams">${team(0)}<button type="button" class="swapb" data-a="swap" aria-label="Swap home and away"><span>⇄</span><small>Swap</small></button>${team(1)}</div>
   <p class="mut small">Use the same name each game (like your first name) and it builds that name's all-time stats on the Records tab.</p>
   <div class="opts">
-    <div class="gmrow"><label>Game mode</label><div class="seg gm">${Object.entries(MODES).map(([k,l])=>`<button data-a="gm" data-v="${k}" aria-pressed="${setupM===k}">${l}</button>`).join('')}</div>
+    <div class="gmrow nomt"><label>Game mode</label><div class="seg gm">${Object.entries(MODES).map(([k,l])=>`<button data-a="gm" data-v="${k}" aria-pressed="${setupM===k}">${l}</button>`).join('')}</div>
       <p class="mut small">${setupM==='drill'?'Each team gets drives from its own 25 with 2:00 on a game clock. Every snap uses game time (no gain 6 s, first down 12 s, a 15+ yard gain 8 s, other plays 20 s). Most points wins.':setupM==='shoot'?'College-style overtime: each team gets the ball at the opponent’s 25. Lead after a round and you win. From round 3, touchdowns must go for two.':'The normal game: kickoffs, punts and a set number of possessions each.'}</p></div>
-    ${setupM==='game'?`<div><label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · ~20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · ~40 min</button></div></div>`:setupM==='drill'?`<div><label>Drives per team</label><div class="seg">${[1,2,3].map(n=>`<button data-a="nd" data-v="${n}" aria-pressed="${setupD===n}">${n}</button>`).join('')}</div></div>`:''}
+    ${setupM==='game'?`<div class="nomt"><label>Possessions per team</label><div class="seg"><button data-a="n" data-v="5" aria-pressed="${setupN===5}">5 · ~20 min</button><button data-a="n" data-v="10" aria-pressed="${setupN===10}">10 · ~40 min</button></div></div>`:setupM==='drill'?`<div class="nomt"><label>Drives per team</label><div class="seg">${[1,2,3].map(n=>`<button data-a="nd" data-v="${n}" aria-pressed="${setupD===n}">${n}</button>`).join('')}</div></div>`:''}
     <div><label for="first">Gets the ball first</label><select id="first"><option value="0"${fr==='1'?'':' selected'}>Away (won the opening roll)</option><option value="1"${fr==='1'?' selected':''}>Home (won the opening roll)</option></select></div>
     <div><label for="wx">Weather (just for looks)</label><select id="wx"><option value="random">Random</option>${WXK.map(k=>`<option value="${k}"${dv('wx','random')===k?' selected':''}>${WX[k]}</option>`).join('')}</select></div>
   </div>

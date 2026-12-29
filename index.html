@@ -43,7 +43,7 @@ h2{font-weight:800;font-stretch:85%;font-size:clamp(32px,min(12.6vw,6.2dvh),76px
 .more .soon b{color:#6a6a6a}
 /* sections */
 nav{display:flex;justify-content:space-between;margin-top:clamp(2px,1.2dvh,14px)}
-nav button{min-height:48px;min-width:44px;padding:0 2px;font-size:16px;color:var(--mut);border-bottom:3px solid transparent}
+nav button,nav a{display:inline-flex;align-items:center;min-height:48px;min-width:44px;padding:0 2px;font-size:16px;color:var(--mut);border-bottom:3px solid transparent}
 nav button[aria-current=page]{color:var(--ink);font-weight:700;border-color:var(--red)}
 .ttl{font-weight:900;font-stretch:75%;font-size:clamp(44px,min(17vw,9dvh),96px);line-height:.95;letter-spacing:-.02em;margin-bottom:clamp(8px,1.6dvh,18px)}
 .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -68,7 +68,7 @@ input[type=file]:focus-visible+.b{outline:3px solid var(--red);outline-offset:3p
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 40px);width:max-content;background:var(--ink);color:#fff;border-radius:24px;padding:13px 20px;font-weight:600;text-align:center}
 #toast:empty{display:none}
 @media(max-width:480px){td{font-size:15px}td:first-child{font-size:17px}th{font-size:13px}th+th,td+td{padding-left:7px!important}}
-@media(min-width:700px){:root{--pad:48px}.story p{font-size:21px}.more b{font-size:23px}.more small{font-size:16px}nav button{font-size:18px}td{font-size:20px}td:first-child{font-size:23px}.pill{min-height:56px;min-width:132px;border-radius:28px;font-size:19px}}
+@media(min-width:700px){:root{--pad:48px}.story p{font-size:21px}.more b{font-size:23px}.more small{font-size:16px}nav button,nav a{font-size:18px}td{font-size:20px}td:first-child{font-size:23px}.pill{min-height:56px;min-width:132px;border-radius:28px;font-size:19px}}
 /* sideways: the art on the left, the story on the right */
 @media(orientation:landscape) and (min-width:560px){
  #page{max-width:1240px}
@@ -76,21 +76,22 @@ input[type=file]:focus-visible+.b{outline:3px solid var(--red);outline-offset:3p
  .cover .art{grid-row:1/3}.cover .story{align-self:end;padding-top:0}
  h2{font-size:clamp(30px,min(5.6vw,11dvh),76px)}
 }
-@media(max-height:480px){:root{--pad:20px}#page{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}nav button{min-height:44px}.ttl{font-size:34px;margin-bottom:6px}.set{min-height:48px;padding:5px 0}.foot{padding:6px 0}.more>*{padding:6px 0 4px}}
+@media(max-height:480px){:root{--pad:20px}#page{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}nav button,nav a{min-height:44px}.ttl{font-size:34px;margin-bottom:6px}.set{min-height:48px;padding:5px 0}.foot{padding:6px 0}.more>*{padding:6px 0 4px}}
 </style>
 </head>
 <body>
 <div id="page"><main id="main"></main><nav id="nav" aria-label="Main"></nav></div>
 <div id="toast" role="status"></div>
 <script src="shared.js"></script>
+<script src="matches.js"></script>
 <script>
 {
-const APPV='3 (Dec 27)';
+const APPV='4 (Dec 29)';
 // To add a sport: put its folder next to this file, then add a line here and its files to sw.js.
 const SPORTS=[{k:'football',n:'Football',url:'football/?local=1'},{k:'basketball',n:'Basketball',url:'basketball/'},{k:'baseball',n:'Baseball',url:'baseball/'},{k:'boxing',n:'Boxing',url:'boxing/'},{k:'golf',n:'Golf',url:'golf/'}];
 const READY=SPORTS.filter(s=>!s.soon),{get,set,PRE,hist,key}=DICE;
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let view='games',tt;
+let view=(v=>['records','settings'].includes(v)?v:'games')(new URLSearchParams(location.search).get('view')),tt;
 function toast(m){$('toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',3200)}
 
 /* ---------- the cover ---------- */
@@ -176,6 +177,7 @@ function settings(){const on=!get('dice.mute');
   <p class="foot">Records stay on this device, so save a backup now and then. Version ${APPV}.</p></div>`}
 function save(){const o={app:'dice-games',v:1,saved:Date.now()};
   for(const s of READY){const p=PRE[s.k];o[s.k]={app:s.k+'-dice',v:1,history:hist(s.k),time:get(p+'.time')||undefined,...(s.k==='football'?{season:get('fd.season')||undefined,chart:get('fd.chart')||undefined}:{})}}
+  o.events=MT.all();
   const f=new File([JSON.stringify(o)],`1-7-backup-${new Date().toISOString().slice(0,10)}.json`,{type:'application/json'});
   // On iPhone the share sheet offers Save to Files; elsewhere it's a plain download.
   const dl=()=>{const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);toast('Backup saved')};
@@ -183,14 +185,15 @@ function save(){const o={app:'dice-games',v:1,saved:Date.now()};
 // Each game checks and adds its own part, using the same code as its own Restore button.
 function giveTo(s,d){return new Promise((y,n)=>{const f=document.createElement('iframe');f.hidden=true;f.src=s.url;const done=(fn,v)=>{f.remove();fn(v)},t=setTimeout(()=>done(n,Error('slow')),15e3);
   f.onload=()=>{clearTimeout(t);try{done(y,f.contentWindow.takeIn(d))}catch(e){done(n,e)}};document.body.append(f)})}
-async function restore(files){let add=0,ok=0,bad=0;toast('Adding your games…');
+async function restore(files){let add=0,evs=0,ok=0,bad=0;toast('Adding your games…');
   for(const file of files){try{const d=JSON.parse(await file.text());let hit=0;
     for(const s of READY){const p=d.app==='dice-games'?d[s.k]:d.app===s.k+'-dice'?d:null;if(p){add+=await giveTo(s,p);hit=1}}
+    if(d.app==='dice-games')evs+=MT.takeIn(d.events);
     if(!hit)throw 0;ok++}catch(e){bad++}}
-  toast(bad&&!ok?'That isn’t a 1 - 7 backup':(add?`${add} game${add===1?'':'s'} added`:'Nothing new in that backup')+(bad?`. ${bad} file${bad===1?'':'s'} could not be read`:''));
+  toast(bad&&!ok?'That isn’t a 1 - 7 backup':([add?`${add} game${add===1?'':'s'}`:'',evs?`${evs} tournament${evs===1?'':'s'}`:''].filter(Boolean).join(' and ')+' added').replace(/^ added$/,'Nothing new in that backup')+(bad?`. ${bad} file${bad===1?'':'s'} could not be read`:''));
   if(ok){view='records';render()}}
 
-function render(){$('nav').innerHTML=[['games','Games'],['records','Records'],['settings','Settings']].map(([k,l])=>`<button data-v="${k}"${view===k?' aria-current="page"':''}>${l}</button>`).join('');({games:cover,records,settings})[view]()}
+function render(){$('nav').innerHTML=[['games','Games'],['cups','Tournaments'],['records','Records'],['settings','Settings']].map(([k,l])=>k==='cups'?`<a href="tournament/">${l}</a>`:`<button data-v="${k}"${view===k?' aria-current="page"':''}>${l}</button>`).join('');({games:cover,records,settings})[view]()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.v){view=b.dataset.v;render();$('nav').querySelector('[aria-current]').focus({preventScroll:true})}
   else if(b.dataset.a==='snd'){set('dice.mute',!get('dice.mute'));settings();document.querySelector('[data-a=snd]').focus()}
